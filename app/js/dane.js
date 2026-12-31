@@ -1,7 +1,11 @@
 // Dane gry: postacie, ciosy, kombosy, specjale, areny. Liczby do strojenia są tutaj.
 export const G = {};                    // stan współdzielony między modułami (wypełnia main.js)
 export const RING = 5.2;
-export const DOMYSLNE = { styl: 'lalki', sound: true, voice: true, music: true, level: 'normalny', rumble: true, dead: 25, bloom: true, maps: null, arena: 'losowa' };
+// Tempo stylu mroczne: `czas` przyspiesza całą walkę, `zycie` i `oslona` rosną razem z nim, żeby rundy nie były krótsze.
+// `pasek` hamuje ładowanie specjali, bo przy większym zapasie życia pada więcej ciosów.
+export const TEMPA = { szybkie: { n: 'Szybkie', czas: 1.3, zycie: 1.6, oslona: 1.5, pasek: .52 }, ostre: { n: 'Bardzo szybkie', czas: 1.55, zycie: 1.95, oslona: 1.85, pasek: .42 }, szalone: { n: 'Szalone', czas: 1.8, zycie: 2.3, oslona: 2.2, pasek: .36 } };
+export const TEMPO_LALKI = { czas: 1, zycie: 1, oslona: 1, pasek: 1 };
+export const DOMYSLNE = { tempo: 'ostre', styl: 'lalki', sound: true, voice: true, music: true, level: 'normalny', rumble: true, dead: 25, bloom: true, maps: null, arena: 'losowa' };
 
 // Wspólna baza ciosów: obrażenia, posunięcie do przodu (m), odrzut. Zasięg i klatki pochodzą z animacji (ruchy.json).
 const BAZA = {
@@ -48,6 +52,8 @@ export const POSTACIE = {
     super: 'Żniwa', s1: { n: 'Wrony', opis: 'stado goni przeciwnika', clip: 'cast', at: 11, fx: 'proj', model: 'wrona', ile: 5, rozrzut: 34, v: 5.6, dmg: 3.8, stun: .26, goni: 2.6 }, s2: { n: 'Młocka', opis: 'chwyt, którego nie da się zablokować', clip: 'throw', fx: 'chwyt', zasieg: 1.9, dmg: 21 },
     lancuch: {}, combo: ['a a a:Orka', 'a a b k:Snopek', 'b b a:Stodoła', 'a b b k:Przedwiośnie', 'F+a b a a:Miedza', 'k k b:Na wróble', 'unik b b a:Zagon', 'B+a b k:Podorywka', 'k a b k:Dożynki'] },
 };
+// Poprawka życia tylko w mordobiciu: szybkie tempo osłabia lekkie postacie, a wzmacnia ciężkie.
+export const WMROKU = { szpulka: 1.14, klemens: 1.14, walenty: 1.05, piernat: .95, kolatek: .95, slomislaw: .96 };
 export const KOLEJNOSC = Object.keys(POSTACIE);
 
 /** Łączy dane z animacji (ruchy.json) z tabelami powyżej. */

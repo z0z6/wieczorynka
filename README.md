@@ -46,6 +46,10 @@ Tag `v*` (na przykład `git tag v0.2.0 && git push --tags`) tworzy wydanie z trz
 
 W pojedynkę działają oba zestawy, spacja osłania, Shift robi unik. Osłona razem z cięciem to rzut. F11 włącza pełny ekran. Przyciski pada można zmienić w opcjach.
 
+## Tempo mordobicia
+
+W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrowie i osłona rosną razem z tempem, więc rundy nie robią się krótsze. Mnożniki są w `TEMPA` w `app/js/dane.js`.
+
 ## Budowa projektu
 
 - `app/`: cała gra (HTML i moduły JS, bez kroku budowania). `js/dane.js` trzyma statystyki, kombosy i specjale, więc tam stroi się balans.

@@ -57,7 +57,7 @@ function mrok(t, st, b, walka) {
 }
 function schedule() {
   if (!ctx || ctx.state !== 'running') return; if (nextT < ctx.currentTime - .5) nextT = ctx.currentTime + .05;
-  if (mode.endsWith('M')) { const w = mode === 'fightM', b = 60 / (w ? 142 : 84) / 4; while (nextT < ctx.currentTime + .25) { mrok(nextT, step, b, w); nextT += b; step++; } return; }
+  if (mode.endsWith('M')) { const w = mode === 'fightM', b = 60 / (w ? 168 : 84) / 4; while (nextT < ctx.currentTime + .25) { mrok(nextT, step, b, w); nextT += b; step++; } return; }
   const fight = mode === 'fight', beat = fight ? 60 / 168 : 60 / 96;
   while (nextT < ctx.currentTime + .25) {
     const bar = Math.floor(step / 3) % 16, b = step % 3, loop = Math.floor(step / 48) % 2, c = CH[bar], t = nextT, m = MEL[step % 48];
