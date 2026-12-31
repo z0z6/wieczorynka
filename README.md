@@ -2,6 +2,12 @@
 
 Bijatyka 3D z bronią w świecie wieczornych bajek. Dziewięcioro oryginalnych wojowników, dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Mordobicie** (pełna płynność, zbroje, złowieszcze areny).
 
+## Gra w przeglądarce
+
+https://z0z6.github.io/wieczorynka/
+
+Strona odświeża się sama po każdej zmianie w `app/` na gałęzi `main` (`.github/workflows/pages.yml`).
+
 ## Pobieranie
 
 Zakładka **Actions**, ostatnie udane „Budowanie”, na dole „Artifacts”:
