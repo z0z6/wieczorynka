@@ -1,0 +1,78 @@
+name: Budowanie
+on:
+  push: { branches: [main], tags: ['v*'] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist:linux
+      - name: Uruchomienie AppImage i walki
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb libfuse2t64 || sudo apt-get install -y xvfb libfuse2
+          GRA_TEST=$PWD/walka.png timeout 240 xvfb-run -a -s "-screen 0 1280x760x24" ./dist/*.AppImage --use-angle=swiftshader --enable-unsafe-swiftshader
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-appimage, path: 'dist/*.AppImage', if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zrzut-linux, path: walka.png }
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist:win
+      - name: Uruchomienie gry i walki
+        shell: pwsh
+        run: |
+          $env:GRA_TEST = "$PWD\walka.png"
+          $p = Start-Process -FilePath (Get-ChildItem "dist\win-unpacked\*.exe" | Select-Object -First 1).FullName -ArgumentList '--use-angle=swiftshader','--enable-unsafe-swiftshader' -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw 'Gra nie skonczyla testu' }
+          if (-not (Test-Path walka.png)) { throw 'Brak zrzutu z walki' }
+          if ($p.ExitCode -ne 0) { throw "Kod wyjscia $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-portable, path: 'dist/*portable.exe', if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zrzut-windows, path: walka.png }
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - run: gradle -p android :app:assembleRelease --no-daemon --stacktrace
+      - run: |
+          mkdir -p dist && cp android/app/build/outputs/apk/release/*.apk "dist/Ostatnia-dobranocka-$(node -p "require('./package.json').version")-android.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apk, path: 'dist/*.apk', if-no-files-found: error }
+  wydanie:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, android]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: paczki, pattern: '*-*', merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" paczki/*.AppImage paczki/*.exe paczki/*.apk --repo "$GITHUB_REPOSITORY" --title "Ostatnia dobranocka $GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: '${{ github.token }}' }

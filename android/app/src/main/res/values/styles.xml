@@ -1,0 +1,7 @@
+<resources>
+    <color name="tlo">#0f2d28</color>
+    <color name="ikona_tlo">#237A72</color>
+    <style name="Gra" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tlo</item>
+    </style>
+</resources>

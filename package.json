@@ -1,0 +1,28 @@
+{
+  "name": "wieczorynka",
+  "productName": "Ostatnia dobranocka",
+  "version": "0.2.0",
+  "description": "Bijatyka 3D z bronią w świecie wieczornych bajek",
+  "author": "z0z6",
+  "private": true,
+  "main": "electron/main.js",
+  "desktopName": "wieczorynka.desktop",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/dane.mjs",
+    "dist:linux": "electron-builder --linux AppImage --publish never",
+    "dist:win": "electron-builder --win portable --publish never"
+  },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "pl.z0z6.wieczorynka",
+    "productName": "Ostatnia dobranocka",
+    "files": ["electron/**", "app/**", "package.json"],
+    "electronLanguages": ["pl", "en-US"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "afterPack": "build/afterPack.js",
+    "linux": { "target": "AppImage", "syncDesktopName": true, "category": "Game", "icon": "build/icon.png", "executableName": "wieczorynka", "artifactName": "Ostatnia-dobranocka-${version}-linux-${arch}.${ext}" },
+    "win": { "target": "portable", "icon": "build/icon.png" },
+    "portable": { "artifactName": "Ostatnia-dobranocka-${version}-windows-portable.${ext}" }
+  }
+}

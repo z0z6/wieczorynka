@@ -1,0 +1,10 @@
+node_modules/
+dist/
+blender/zrodla/
+__pycache__/
+.gradle/
+build-android/
+android/app/build/
+android/build/
+android/local.properties
+*.log
