@@ -1,6 +1,6 @@
 # Wieczorynka: Ostatnia dobranocka
 
-Bijatyka 3D z bronią w świecie wieczornych bajek. Dziewięcioro oryginalnych wojowników, dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Mordobicie** (pełna płynność, zbroje, złowieszcze areny).
+Bijatyka 3D z bronią w świecie wieczornych bajek. Piętnaścioro wojowników: dziewięcioro oryginalnych kukiełek i sześcioro z polskich legend. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Mordobicie** (pełna płynność, zbroje, złowieszcze areny).
 
 ## Gra w przeglądarce
 
@@ -33,6 +33,14 @@ Tag `v*` (na przykład `git tag v0.2.0 && git push --tags`) tworzy wydanie z trz
 | Wiewiórka Szpulka | szpulka na nitce | Supeł | Kołowrotek | Kłębowisko |
 | Ćma Firanka | nożyce | Ciemno | Zygzak | Ostatnie cięcie |
 | Strach Słomisław | widły | Wrony | Młocka | Żniwa |
+| Smok Wawelski | pazury i ogon | Zianie siarką | Baran z siarką | Wypić pół Wisły |
+| Baba Jaga | miotła | Kurza stopka | Lot na miotle | Do pieca! |
+| Bazyliszek | szpony, dziób, ogon | Kamienny wzrok | Jad | Lustro nie pomoże |
+| Pan Twardowski | szabla | Lustro | Na Księżyc | Cyrograf |
+| Diabeł Boruta | maczuga | Pod ziemię | Smoła | Skarbiec łęczycki |
+| Koszałek-Opałek | gęsie pióro | Kleks | Fruwające kartki | Księga od deski do deski |
+
+Ostatnia szóstka pochodzi z legend, baśni ludowych i tekstu Marii Konopnickiej (zm. 1910). Wygląd, ciosy i imiona umiejętności powstały na potrzeby tej gry, bez wzorowania się na późniejszych ilustracjach i filmach.
 
 ## Sterowanie
 

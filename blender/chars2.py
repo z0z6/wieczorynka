@@ -300,7 +300,7 @@ def mrok(R,D,kind):
         x2=sg*D['hpx']; kn=D['hip']-D['th']; w=dict(piernat=.105,kolatek=.10,chochla=.085,walenty=.055).get(kind,.075)
         P.sdf(union([ell((x2,-w*.72,kn),(w*.72,w*.50,w*.85))],.01),.0125,ir,'shin'+sd,'hammered'); spike(P,np.array((x2,-w*1.12,kn)),(0,-1,.15),.06*H,.018*H,'shin'+sd,'#4c5156','#d9dee0'); P.items[-1]=P.items[-1][:4]+('brushed',)
     # obroza z kolcami i lancuch przez piers
-    ty=dict(piernat=(.205,1.36),kolatek=(.175,1.06),chochla=(.20,.985),walenty=(.185,1.13),slomislaw=(.10,1.335),firanka=(.085,1.135),klemens=(.125,1.175),szpulka=(.135,.945),naparstek=(.185,1.01))[kind]
+    ty=dict(piernat=(.205,1.36),kolatek=(.175,1.06),chochla=(.20,.985),walenty=(.185,1.13),slomislaw=(.10,1.335),firanka=(.085,1.135),klemens=(.125,1.175),szpulka=(.135,.945),naparstek=(.185,1.01)).get(kind,D.get('obr'))
     P.sdf(torus((0,-.005,ty[1]),ty[0],.022*H,(1.05,1.0)),.010,'#2a1d18','chest','leather')
     for k in range(11): a=2*math.pi*k/11; d=np.array((math.cos(a)*1.05,math.sin(a),.12)); spike(P,np.array((0,-.005,ty[1]))+d*(ty[0]+.012),d,.062*H,.016*H,'chest','#4c5156','#d9dee0'); P.items[-1]=P.items[-1][:4]+('brushed',)
     return P

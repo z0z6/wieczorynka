@@ -1,7 +1,7 @@
 # Uzycie: python3 eksport.py [postacie|areny|nazwa,nazwa]
-import sys,json,os; from prev import *; import chars2,anims2,arena,arenas2
+import sys,json,os; from prev import *; import chars3 as chars2,anims3 as anims2,arena,arenas2
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../app/'); SRC=os.path.join(os.path.dirname(os.path.abspath(__file__)),'zrodla/'); os.makedirs(SRC,exist_ok=True)
-CH='naparstek,piernat,chochla,klemens,walenty,kolatek,szpulka,firanka,slomislaw'.split(','); AR='tamborek,ogrod,kredens,kuznia,zegar,cmentarz'.split(',')
+CH='naparstek,piernat,chochla,klemens,walenty,kolatek,szpulka,firanka,slomislaw,smok,babajaga,bazyliszek,twardowski,boruta,koszalek'.split(','); AR='tamborek,ogrod,kredens,kuznia,zegar,cmentarz'.split(',')
 a=sys.argv[1] if len(sys.argv)>1 else ''; do=CH if a=='postacie' else AR if a=='areny' else a.split(',') if a else CH+AR
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps=30; return mats()
 def gole():   # gra sama naklada tekstury, wiec do GLB ida tylko barwy wierzcholkow
