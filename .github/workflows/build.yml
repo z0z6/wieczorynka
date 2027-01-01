@@ -67,7 +67,19 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: gradle -p android :app:assembleRelease --no-daemon --stacktrace
+      - name: Budowa i podpis APK
+        env: { KLUCZ_BASE64: '${{ secrets.KLUCZ_BASE64 }}', KLUCZ_HASLO: '${{ secrets.KLUCZ_HASLO }}' }
+        run: |
+          if [ -n "$KLUCZ_BASE64" ] && [ -n "$KLUCZ_HASLO" ]; then
+            export KLUCZ_PLIK="$RUNNER_TEMP/klucz.p12"; trap 'rm -f "$KLUCZ_PLIK"' EXIT
+            (umask 077; printf '%s' "$KLUCZ_BASE64" | tr -d '[:space:]' | base64 -d > "$KLUCZ_PLIK"); KLUCZ_HASLO="$(printf '%s' "$KLUCZ_HASLO" | tr -d '[:space:]')"
+          elif [ -n "$KLUCZ_BASE64$KLUCZ_HASLO" ]; then echo '::error::Jest tylko jeden z sekretów KLUCZ_BASE64 i KLUCZ_HASLO. Dodaj drugi.'; exit 1
+          else echo '::warning::APK podpisany publicznym kluczem testowym. Własny klucz: android/klucz/'; fi
+          unset KLUCZ_BASE64; gradle -p android :app:assembleRelease --no-daemon --stacktrace
+      - name: Czyj to podpis
+        run: |
+          W="$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs android/app/build/outputs/apk/release/*.apk)"; echo "$W"
+          { echo '### Podpis APK'; echo '```'; echo "$W" | grep -i 'DN\|SHA-256'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - run: |
           mkdir -p dist && cp android/app/build/outputs/apk/release/*.apk "dist/Ostatnia-dobranocka-$(node -p "require('./package.json').version")-android.apk"
       - uses: actions/upload-artifact@v4
