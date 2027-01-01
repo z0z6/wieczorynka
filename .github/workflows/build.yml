@@ -25,6 +25,12 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y xvfb libfuse2t64 || sudo apt-get install -y xvfb libfuse2
           GRA_TEST=$PWD/walka.png timeout 240 xvfb-run -a -s "-screen 0 1280x760x24" ./dist/*.AppImage --use-angle=swiftshader --enable-unsafe-swiftshader
+      - name: To samo w piaskownicy Chromium (system bez blokady AppArmor)
+        shell: bash   # z pipefail: liczy się wynik gry, nie polecenia tee
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          GRA_TEST=$PWD/walka2.png timeout 240 xvfb-run -a -s "-screen 0 1280x760x24" ./dist/*.AppImage --use-angle=swiftshader --enable-unsafe-swiftshader | tee piaskownica.log
+          grep -q 'piaskownica: tak' piaskownica.log
       - uses: actions/upload-artifact@v4
         with: { name: linux-appimage, path: 'dist/*.AppImage', if-no-files-found: error }
       - uses: actions/upload-artifact@v4

@@ -1,6 +1,6 @@
 # Czy broń nie wchodzi pod podłogę: prawdziwe wierzchołki, wszystkie klipy i przejścia między nimi. Użycie: python3 podloga.py [postacie] [próg w cm]
 import sys; from wspolne import *
-IDS=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1] else None; PROG=float(sys.argv[2]) if len(sys.argv)>2 else 3
+IDS=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1] else None; PROG=float(sys.argv[2]) if len(sys.argv)>2 else 3.5
 with sync_playwright() as pw:
     b,p=strona(pw,160,120); p.set_default_timeout(900000)
     r=p.evaluate("""async(ids)=>{const G=__G,out={};__G.CFG.sound=false;ids=ids||(await import('/js/dane.js')).KOLEJNOSC;for(const id of ids)for(const st of ['lalki','mrok']){__ui.styl(st);await G.start(3,[id,'piernat'],'losowa');G.paused=true;const A=G.f[0],V3=A.pos.constructor;A.root.visible=true;

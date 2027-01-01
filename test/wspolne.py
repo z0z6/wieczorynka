@@ -14,7 +14,7 @@ def strona(pw,w=1280,h=720,pad=False,**k):
     b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=ARG); return b,druga(b,w,h,pad,**k)
 def druga(b,w=1280,h=720,pad=False,init=None,**k):
     """Nowa, osobna strona z grą w tej samej przeglądarce."""
-    p=b.new_context(viewport=dict(width=w,height=h),**k).new_page(); p.route('**/*',route); p.bledy=[]
+    k.setdefault('bypass_csp',True); p=b.new_context(viewport=dict(width=w,height=h),**k).new_page(); p.route('**/*',route); p.bledy=[]
     p.on('console',lambda m:(print('LOG',m.text[:400]),p.bledy.append(m.text)) if m.type=='error' else None); p.on('pageerror',lambda e:(print('ERR',str(e)[:900]),p.bledy.append(str(e))))
     if pad: p.add_init_script(path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'fake-pad.js'))
     if init: p.add_init_script(init)

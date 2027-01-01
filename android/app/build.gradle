@@ -6,8 +6,12 @@ android {
     compileSdk 36
     defaultConfig { applicationId 'pl.z0z6.wieczorynka'; minSdk 26; targetSdk 36; versionName paczka.version; versionCode nr[0] * 10000 + nr[1] * 100 + nr[2] }
     // Stały klucz testowy: dzięki niemu nowa wersja instaluje się na starą. Do sklepu potrzebny jest własny, tajny klucz.
-    signingConfigs { testowy { storeFile file('testowy.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
-    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.testowy } }
+    // Własny klucz podaje się zmiennymi środowiska (w GitHub Actions: sekrety KLUCZ_PLIK, KLUCZ_HASLO, KLUCZ_ALIAS); nigdy w repozytorium.
+    def wlasny = System.getenv('KLUCZ_PLIK')
+    signingConfigs {
+        if (wlasny) wlasny { storeFile file(wlasny); storePassword System.getenv('KLUCZ_HASLO'); keyAlias System.getenv('KLUCZ_ALIAS'); keyPassword System.getenv('KLUCZ_HASLO') }
+        testowy { storeFile file('testowy.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+    buildTypes { release { minifyEnabled false; signingConfig wlasny ? signingConfigs.wlasny : signingConfigs.testowy } }
     sourceSets { main { assets.srcDirs = ['../../app'] } }
     androidResources { noCompress 'glb', 'jpg', 'woff2' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

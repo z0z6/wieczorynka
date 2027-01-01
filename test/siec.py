@@ -15,7 +15,7 @@ KTO="()=>__G.f.map(f=>[f.hp,f.pos.x,f.pos.z,f.st,f.wins])"
 MALPA="""()=>{const K=['KeyF','KeyG','KeyH','KeyT','KeyY','KeyQ','KeyJ','KeyK'],R=['KeyD','KeyA','KeyW','KeyS','KeyR'],e=(t,c)=>dispatchEvent(new KeyboardEvent(t,{code:c,key:'x'}));clearInterval(window.__m);window.__m=setInterval(()=>{if(__G.screen!=='fight')return;const k=K[Math.random()*K.length|0];e('keydown',k);setTimeout(()=>e('keyup',k),30);const r=R[Math.random()*R.length|0];e('keydown',r);setTimeout(()=>e('keyup',r),200+Math.random()*400)},130)}"""
 try:
   with sync_playwright() as pw:
-    wsp=dict(w=400,h=225,permissions=['local-network-access'],init=f"window.__siecSerwer={{host:'127.0.0.1',port:{PORT},path:'/',secure:false}}")
+    wsp=dict(w=400,h=225,bypass_csp=True,permissions=['local-network-access'],init=f"window.__siecSerwer={{host:'127.0.0.1',port:{PORT},path:'/',secure:false}}")
     b,a=strona(pw,**wsp); c=druga(b,**wsp); S=(a,c)
     for p in S: p.evaluate("()=>{__G.CFG.sound=false;__G.CFG.bloom=false;__gfx.renderer.render=()=>{}}")   # bez rysowania: liczy się tylko walka
     # zły kod, potem prawdziwy pokój
@@ -29,6 +29,8 @@ try:
     a.click('#kf-firanka'); c.click('#kf-skarbnik'); a.click('#pstyl [data-v=mrok]'); c.wait_for_function("document.body.dataset.styl==='mrok'&&__ui.pick[0]==='firanka'"); a.wait_for_function("__ui.pick[1]==='skarbnik'")
     ok('gosc nie zmienia ustawien',c.is_disabled('#pstyl [data-v=lalki]') and c.is_disabled('#slot0')); ok('styl goscia nie zostal zapisany',c.evaluate("__G.CFG.styl")=='lalki')
     a.click('#naarene'); ok('czeka na drugiego',a.evaluate("__G.screen")=='select')
+    # złośliwa druga strona: nazwy, które ma każdy obiekt, puste dane, śmieci. Gra ma je odrzucić i działać dalej
+    r=a.evaluate("""()=>{const s=__siec,p0=s.on_.pick,w=[];for(const m of [['ja','constructor',false],['ja','__proto__',false],['ja','<img src=x onerror=alert(1)>',false],['ja',{a:1},false],['ust',null],['?','x'.repeat(50000)],['!',{}],['h',1,2,'x'.repeat(5000)],['z',1,2,{}],['w',1,2,'length',5],[null],[],{},'x',['mam',-1]])s.odbierz(JSON.stringify(m));s.odbierz('{nie json');s.odbierz(new ArrayBuffer(8));const q=s.sprawdz({styl:'mrok',tempo:'constructor',level:'toString',arena:'valueOf',kom:['__proto__','constructor']});return [s.on,s.on_.pick===p0,q.tempo,q.level,q.arena,q.kom.every(k=>k!=='__proto__'&&k!=='constructor'),s.sprawdz(null).styl]}"""); print(r); ok('zlosliwe wiadomosci w pokoju',r==[True,True,'ostre','normalny','losowa',True,'lalki'])
     for p in S: p.evaluate(LACZE,[35,25,.06])
     a.wait_for_timeout(1500)
     c.click('#naarene')
@@ -42,6 +44,8 @@ try:
     if a.evaluate("__G.screen")=='fight':
         # pauza z jednej strony zatrzymuje obie, wznowić może druga
         c.evaluate("()=>__ui.pause()"); a.wait_for_function("__G.screen==='pause'",timeout=5000); q=krok(a); a.wait_for_timeout(600); ok('pauza u obu',krok(a)==q); a.click('#bres'); c.wait_for_function("__G.screen==='fight'",timeout=5000); a.wait_for_timeout(1500); ok('wznowienie u obu',krok(a)>q and krok(c)>q)
+        # zalew śmieci w trakcie walki nie zapełnia pamięci i nie zrywa gry
+        r=a.evaluate("()=>{const s=__siec;for(let i=0;i<5000;i++)s.odbierz(JSON.stringify(['h',s.gra.nr,s.era,1e6+i,'zzz']));return [s.on,s.ichSkroty.size<=200]}"); ok('zalew wiadomosci w walce',r==[True,True]); a.wait_for_timeout(1500)
         # celowy rozjazd: gospodarz naprawia stan gościa
         c.evaluate("()=>{__G.f[0].hp-=7;__G.f[1].pos.x+=.4}"); c.wait_for_function("__siec.napraw===1||__G.screen==='result'",timeout=30000); n=a.evaluate("__siec.napraw"); a.wait_for_timeout(3000); ok('rozjazd naprawiony raz',n==1 and a.evaluate("__siec.napraw")==1)
     for p in S: p.wait_for_function("__G.screen==='result'",timeout=400000)

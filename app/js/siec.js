@@ -4,7 +4,7 @@
 // a własny ruch działa z takim samym małym opóźnieniem jak ruch rywala, więc nikt nie jest uprzywilejowany.
 // Żeby oba komputery policzyły to samo: krok jest stały, kostka wspólna (ziarno), a stan po każdym kroku zaokrąglany.
 // Co pół sekundy strony porównują skrót stanu. Gdyby się różnił, gospodarz przysyła swój i walka idzie dalej.
-import { G, POSTACIE, KOLEJNOSC, ARENY, ZASADY, TEMPA, LEVELS, RING } from './dane.js';
+import { G, POSTACIE, KOLEJNOSC, ARENY, ZASADY, TEMPA, LEVELS, RING, POPRAWKA } from './dane.js';
 import { V3, clamp } from './grafika.js';
 import { AI, E } from './walka.js';
 
@@ -14,10 +14,12 @@ const STRONA = 'https://z0z6.github.io/wieczorynka/', PREFIKS = 'wieczorynka-', 
 export const KROK = 1 / 60;
 const MIN_D = 2, MAX_D = 14, PAMIEC = 900, CISZA = 20000, CISZA_PAUZA = 120000;
 
+/** Czy to naprawdę nazwa z naszych danych (a nie np. „constructor”, które ma każdy obiekt). */
+const jest = (zbior, k) => typeof k === 'string' && Object.hasOwn(zbior, k);
 const teraz = () => performance.now(), losowyKod = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => ZNAKI[x % ZNAKI.length]).join('');
 const skrotTekstu = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
-/** Obie strony muszą mieć te same liczby, inaczej walka by się rozjechała. Liczone z danych, więc nie trzeba pamiętać o numerze. */
-let wersja = null; const mojaWersja = () => wersja ||= skrotTekstu('1' + JSON.stringify([POSTACIE, ZASADY, TEMPA, LEVELS, RING]));
+/** Obie strony muszą mieć te same liczby, inaczej walka by się rozjechała. Liczone z danych, a cyfrę z przodu trzeba podnieść przy zmianie zasad w walka.js. */
+let wersja = null; const mojaWersja = () => wersja ||= skrotTekstu('2' + JSON.stringify([POSTACIE, ZASADY, TEMPA, LEVELS, RING, POPRAWKA]));
 
 // ---------- wspólna kostka (mulberry32) ----------
 const kostka = { s: 0 }, rzut = () => { kostka.s = kostka.s + 0x6D2B79F5 | 0; let t = Math.imul(kostka.s ^ kostka.s >>> 15, 1 | kostka.s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -41,14 +43,16 @@ function skrot() {
 }
 function zapiszStan() {
   return { k: kostka.s, phase: G.phase, g: GRA_L.map(k => G[k]), b: GRA_T.map(k => !!G[k]), win: G.winner?.idx ?? -1, spad: G.fallF?.idx ?? -1,
-    f: G.f.map(f => ({ st: f.st, l: LICZBY.map(k => f[k] ?? null), b: TAKNIE.map(k => !!f[k]), o: OBIEKTY.map(k => f[k] || null), p: f.pos.toArray(), v: f.vel.toArray(), mv: f.mv, sp: f.sp || null, mvn: f.mvn || null, uz: f.uzyte, cel: f.celF?.idx ?? -1, kl: f.curName.replace(/_m$/, ''), kt: f.cur?.time || 0, w: f.root.visible })) };
+    f: G.f.map(f => ({ st: f.st, l: LICZBY.map(k => f[k] ?? null), b: TAKNIE.map(k => !!f[k]), o: OBIEKTY.map(k => f[k] || null), p: f.pos.toArray(), v: f.vel.toArray(), sp: f.sp ? (f.sp === f.c.s1 ? 0 : 1) : null, mvn: f.mvn || null, uz: f.uzyte, cel: f.celF?.idx ?? -1, kl: f.curName.replace(/_m$/, ''), kt: f.cur?.time || 0, w: f.root.visible })) };
 }
+const STANY = Object.fromEntries(['free', 'guard', 'atk', 'hit', 'launch', 'down', 'getup', 'fall', 'sleep', 'stun', 'block', 'parry', 'dodge', 'win'].map(k => [k, 1]));
+const czysty = (o, k) => { if (!o || typeof o !== 'object') return k === 'buf' ? null : k === 'inp' ? { f: 0, s: 0, g: false } : {}; const w = {}; for (const q of Object.keys(o).slice(0, 12)) { const v = o[q]; if (typeof v === 'number' && isFinite(v) || typeof v === 'boolean') w[q] = v; else if (q === 'b' && /^[abksud]$/.test(v)) w[q] = v; } return k === 'buf' && !w.b ? null : w; };
 /** Odtwarza walkę z przysłanego stanu. Pociski i plamy znikają u obu stron, komputery zaczynają myśleć od nowa. */
 function wczytajStan(S) {
   kostka.s = S.k | 0; G.phase = String(S.phase); GRA_L.forEach((k, i) => G[k] = +S.g[i] || 0); GRA_T.forEach((k, i) => G[k] = !!S.b[i]); G.winner = G.f[S.win] || null; G.fallF = G.f[S.spad] || null; G.zoom = null; E.czysc(); G.ai = G.ai.map(a => a && new AI(a.lv));
   S.f.forEach((s, i) => {
-    const f = G.f[i]; if (!f) return; f.st = String(s.st); LICZBY.forEach((k, j) => f[k] = s.l[j] == null ? undefined : +s.l[j]); TAKNIE.forEach((k, j) => f[k] = !!s.b[j]); OBIEKTY.forEach((k, j) => f[k] = s.o[j] ? { ...s.o[j] } : null);
-    f.pos.fromArray(s.p); f.vel.fromArray(s.v); f.prev.copy(f.pos); f.pyaw = f.yaw; f.mv = s.mv; f.sp = s.sp; f.mvn = s.mvn; f.uzyte = [...s.uz]; f.celF = G.f[s.cel] || null; f.root.visible = !!s.w; f.cur = null; f.mixer.stopAllAction(); f.play(s.kl, 0, 1, ['free', 'guard'].includes(f.st)); if (f.cur) f.cur.time = +s.kt || 0;
+    const f = G.f[i]; if (!f) return; f.st = jest(STANY, s.st) ? s.st : 'free'; LICZBY.forEach((k, j) => f[k] = s.l[j] == null ? undefined : +s.l[j]); TAKNIE.forEach((k, j) => f[k] = !!s.b[j]); OBIEKTY.forEach((k, j) => f[k] = czysty(s.o[j], k));
+    f.pos.fromArray(s.p); f.vel.fromArray(s.v); f.prev.copy(f.pos); f.pyaw = f.yaw; f.sp = [f.c.s1, f.c.s2][s.sp] || null; f.mvn = typeof s.mvn === 'string' ? s.mvn : null; f.mv = f.sp ? f.ruchSpecjalu(f.sp) : f.mvn && jest(f.c.moves, f.mvn) ? f.c.moves[f.mvn] : null; if (f.st === 'atk' && !f.mv) f.st = 'free'; f.uzyte = s.uz.filter(n => jest(f.c.moves, n)).slice(0, 12); f.celF = G.f[s.cel] || null; f.root.visible = !!s.w; f.cur = null; f.mixer.stopAllAction(); f.play(s.kl, 0, 1, ['free', 'guard'].includes(f.st)); if (f.cur) f.cur.time = +s.kt || 0;
   });
 }
 
@@ -112,21 +116,25 @@ export const siec = {
   zamknij(blad = '') { const byl = this.on; this.nr = (this.nr || 0) + 1; clearTimeout(this.lt); clearInterval(this.puls); if (this.c) this.wyslij('pa'); const c = this.c, p = this.peer; this.c = this.k = this.peer = null; this.koniecGry(); this.u = null; this.blad = blad; if (p) setTimeout(() => { try { c?.close(); p.destroy(); } catch { /* już zamknięte */ } }, c ? 150 : 0); this.zmien('brak'); if (byl && blad) this.na('rozlaczenie', true); },
 
   // ---- rozmowa przed walką ----
-  odbierz(d) {
-    if (typeof d !== 'string' || d.length > 60000) return; let m; try { m = JSON.parse(d); } catch { return; } if (!Array.isArray(m)) return; this.slyszane = teraz(); const [t, a, b, c] = m;
-    if (t === 'r') return this.ruchy(m); if (t === '?') return this.szybko('!', a); if (t === '!') { const r = teraz() - a; if (r >= 0 && r < 5000) { this.pingi.push(r); if (this.pingi.length > 9) this.pingi.shift(); this.ping = Math.round([...this.pingi].sort((x, y) => x - y)[this.pingi.length >> 1]); } return; }
+  /** Wszystko, co przychodzi, jest obce. Zła wiadomość najwyżej kończy połączenie, nigdy nie zawiesza gry. */
+  odbierz(d) { try { this.czytajWiadomosc(d); } catch (e) { console.warn('Zła wiadomość od drugiej strony', e); if ((this.zle = (this.zle || 0) + 1) > 3 || this.gra) this.zerwane(); } },
+  /** Limit: uczciwa gra wysyła ok. 60 wiadomości na sekundę. */
+  zaDuzo(n) { const s = Math.floor(teraz() / 1000); if (this.sek !== s) { this.sek = s; this.ileW = this.ileB = 0; } this.ileW++; this.ileB += n; return this.ileW > 600 || this.ileB > 600000; },
+  czytajWiadomosc(d) {
+    if (typeof d !== 'string' || d.length > 60000 || this.zaDuzo(d.length)) return; let m; try { m = JSON.parse(d); } catch { return; } if (!Array.isArray(m)) return; this.slyszane = teraz(); const [t, a, b, c] = m;
+    if (t === 'r') return this.ruchy(m); if (t === '?') return Number.isFinite(a) && this.szybko('!', a); if (t === '!') { const r = teraz() - a; if (r >= 0 && r < 5000) { this.pingi.push(r); if (this.pingi.length > 9) this.pingi.shift(); this.ping = Math.round([...this.pingi].sort((x, y) => x - y)[this.pingi.length >> 1]); } return; }
     if (t === 'pelny') return this.zamknij('W tym pokoju są już dwie osoby.'); if (t === 'pa') { const c = this.c; return c && this.zerwane(); } if (t === 'wersja') return this.zamknij('Macie różne wersje gry. Najprościej, żeby obie osoby otworzyły ją w przeglądarce i odświeżyły stronę.');
     if (t === 'czesc') { if (a !== mojaWersja()) { this.wyslij('wersja'); return setTimeout(() => this.zamknij('Macie różne wersje gry. Najprościej, żeby obie osoby otworzyły ją w przeglądarce i odświeżyły stronę.'), 200); } if (this.on) return; clearTimeout(this.lt); this.blad = ''; this.ja_ = { pick: KOLEJNOSC[0], gotowy: false }; this.on_ = { pick: KOLEJNOSC[1], gotowy: false }; this.u = this.na('ustawienia'); this.zmien('pokoj'); this.ogloc(); if (this.ja === 0) this.ustaw({}); return; }
     if (!this.on) return;
-    if (t === 'ja') { const byl = this.on_.gotowy; if (POSTACIE[a]) this.on_.pick = a; this.on_.gotowy = !!b; this.na('druga', !byl && this.on_.gotowy); return this.sprobuj(); }
+    if (t === 'ja') { const byl = this.on_.gotowy; if (jest(POSTACIE, a)) this.on_.pick = a; this.on_.gotowy = !!b; this.na('druga', !byl && this.on_.gotowy); return this.sprobuj(); }
     if (t === 'ust' && this.ja === 1) { this.u = this.sprawdz(a); return this.na('ust'); }
     if (t === 'start' && this.ja === 1) return this.zacznij(a); if (t === 'mam' && this.gra?.nr === a) { this.gra.ona = true; return this.ruszaj(); }
     if (t === 'pauza' || t === 'dalej' || t === 'wybor') { if (t === 'wybor') { this.koniecGry(); this.ja_.gotowy = this.on_.gotowy = false; } return this.na(t); }
     if (!this.gra?.trwa || this.gra.nr !== a) return;
-    if (t === 'd') this.d = clamp(b | 0, this.d, MAX_D); else if (t === 'h') this.porownaj(b, c, m[4]); else if (t === 'z' && this.ja === 1) this.naprawione(b | 0, c | 0, m[4]); else if (t === 'w' && this.ja === 1) this.gra.wynik = { krok: b | 0, kto: c, wins: m[4] };
+    if (t === 'd') this.d = clamp(b | 0, this.d, MAX_D); else if (t === 'h') this.porownaj(b, c, m[4]); else if (t === 'z' && this.ja === 1) this.naprawione(b | 0, c | 0, m[4]); else if (t === 'w' && this.ja === 1) this.gra.wynik = { krok: b | 0, kto: Number.isInteger(c) ? c : -1, wins: Array.isArray(m[4]) ? m[4] : [] };
   },
   /** Ustawienia pokoju przychodzą z sieci, więc zostaje tylko to, co gra zna. */
-  sprawdz(q = {}) { const s = q.styl === 'mrok' ? 'mrok' : 'lalki'; return { styl: s, tryb: q.tryb === 5 ? 5 : 2, tempo: TEMPA[q.tempo] ? q.tempo : 'ostre', level: LEVELS[q.level] ? q.level : 'normalny', arena: ARENY[q.arena]?.styl === s ? q.arena : 'losowa', kom: [0, 1].map(i => POSTACIE[q.kom?.[i]] ? q.kom[i] : KOLEJNOSC[i + 2]) }; },
+  sprawdz(q) { q = q && typeof q === 'object' ? q : {}; const s = q.styl === 'mrok' ? 'mrok' : 'lalki'; return { styl: s, tryb: q.tryb === 5 ? 5 : 2, tempo: jest(TEMPA, q.tempo) ? q.tempo : 'ostre', level: jest(LEVELS, q.level) ? q.level : 'normalny', arena: jest(ARENY, q.arena) && ARENY[q.arena].styl === s ? q.arena : 'losowa', kom: [0, 1].map(i => jest(POSTACIE, q.kom?.[i]) ? q.kom[i] : KOLEJNOSC[i + 2]) }; },
   ustaw(z) { if (this.ja !== 0 || !this.on) return; this.u = this.sprawdz({ ...this.u, ...z }); this.wyslij('ust', this.u); this.na('ust'); },
   ogloc() { this.wyslij('ja', this.ja_.pick, this.ja_.gotowy); },
   postac(id) { this.ja_.pick = id; this.ogloc(); }, gotowy(v = !this.ja_.gotowy) { this.ja_.gotowy = v; this.ogloc(); this.sprobuj(); }, wybor() { this.koniecGry(); this.ja_.gotowy = this.on_.gotowy = false; this.wyslij('wybor'); },
@@ -138,7 +146,7 @@ export const siec = {
 
   // ---- walka ----
   zacznij(m) {
-    const u = this.sprawdz(m?.u), ids = m?.ids; if (!Array.isArray(ids) || ids.length !== (u.tryb === 5 ? 4 : 2) || !ids.every(i => POSTACIE[i]) || ARENY[m.arena]?.styl !== u.styl) return this.zamknij('Druga strona przysłała dane, których gra nie rozumie.');
+    const u = this.sprawdz(m?.u), ids = m?.ids; if (!Array.isArray(ids) || ids.length !== (u.tryb === 5 ? 4 : 2) || !ids.every(i => jest(POSTACIE, i)) || !jest(ARENY, m.arena) || ARENY[m.arena].styl !== u.styl) return this.zamknij('Druga strona przysłała dane, których gra nie rozumie.');
     this.koniecGry(); this.u = u; this.ja_.gotowy = this.on_.gotowy = false; this.gra = { nr: m.nr | 0, trwa: false, ona: false, jaMam: false, wynik: null }; this.d = clamp(m.d | 0, MIN_D, MAX_D); this.krok = 0; this.nast = 0; this.potw = -1; this.ost = -1; this.moje = new Map(); this.jego = new Map(); this.kolejka = []; this.ramki = [PUSTA, PUSTA]; this.akum = 0; this.ichZapas = null; this.roznica = 0; this.zaciecia = []; this.stoi = 0; this.era = 0; this.napraw = 0; this.skroty = new Map(); this.ichSkroty = new Map(); this.opoznien = 0; this.doWyslania = new Map(); this.wyslane = 0;
     kostka.s = m.ziarno | 0; this.na('start', { tryb: u.tryb, ids, arena: m.arena });
   },
@@ -174,7 +182,7 @@ export const siec = {
   zaciecie() { const t = teraz(); if (!this.stoi) { this.stoi = t; if (this.krok > 90) { this.zaciecia = this.zaciecia.filter(q => t - q < 3000); this.zaciecia.push(t); if (this.zaciecia.length >= 3 && this.d < MAX_D) { this.d++; this.opoznien++; this.zaciecia = []; this.wyslij('d', this.gra.nr, this.d); } } } else if (t - this.stoi > 700) this.na('czekam'); },
 
   // ---- pilnowanie zgodności ----
-  porownaj(era, krok, h) { if (era !== this.era) return; this.ichSkroty.set(krok, h); this.sprawdzSkrot(krok); },
+  porownaj(era, krok, h) { if (era !== this.era || typeof h !== 'string' || h.length > 12 || !Number.isInteger(krok) || Math.abs(krok - this.krok) > PAMIEC || this.ichSkroty.size > 200) return; this.ichSkroty.set(krok, h); this.sprawdzSkrot(krok); },
   sprawdzSkrot(k) { const a = this.skroty.get(k), b = this.ichSkroty.get(k); if (!a || !b) return; this.ichSkroty.delete(k); if (a !== b && this.ja === 0 && G.f) { this.napraw++; this.era++; this.skroty.clear(); this.ichSkroty.clear(); const S = JSON.parse(JSON.stringify(zapiszStan())); wczytajStan(S); this.wyslij('z', this.gra.nr, this.era, this.krok, S); } },
   naprawione(era, krok, S) { if (!G.f || !S?.f || S.f.length !== G.f.length || krok < 0) return; if (G.screen === 'result') this.na('wroc'); this.napraw++; this.era = era; this.krok = krok; this.skroty.clear(); this.ichSkroty.clear(); wczytajStan(S); },
   _test: { zapiszStan, wczytajStan, skrot, zaokraglij, kostka, rzut },

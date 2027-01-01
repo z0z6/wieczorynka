@@ -3,11 +3,12 @@ export const G = {};                    // stan współdzielony między modułam
 export const RING = 5.2;
 // Losowość, od której zależy wynik walki (nie efekty). Gra przez internet podmienia ją na wspólną dla obu graczy.
 G.kosc = Math.random;
-// Tempo Złejnocki (styl „mrok”): `czas` przyspiesza całą walkę, `zycie` i `oslona` rosną razem z nim, żeby rundy nie były krótsze.
+// Tempo walki, wspólne dla obu stylów: `czas` przyspiesza wszystko, `zycie` i `oslona` rosną razem z nim, żeby rundy nie były krótsze.
 // `pasek` hamuje ładowanie specjali, bo przy większym zapasie życia pada więcej ciosów.
 export const TEMPA = { szybkie: { n: 'Szybkie', czas: 1.3, zycie: 1.6, oslona: 1.5, pasek: .52 }, ostre: { n: 'Bardzo szybkie', czas: 1.55, zycie: 1.95, oslona: 1.85, pasek: .42 }, szalone: { n: 'Szalone', czas: 1.8, zycie: 2.3, oslona: 2.2, pasek: .36 } };
-export const TEMPO_LALKI = { czas: 1, zycie: 1, oslona: 1, pasek: 1 };
-export const DOMYSLNE = { tempo: 'ostre', styl: 'lalki', sound: true, voice: true, music: true, level: 'normalny', rumble: true, dead: 25, bloom: true, maps: null, arena: 'losowa', latwe: [true, true], skala: 1, lewa: false };
+/** Zwykłe tempo, tylko do podglądu modeli. */
+export const TEMPO_SPOKOJNE = { czas: 1, zycie: 1, oslona: 1, pasek: 1 };
+export const DOMYSLNE = { tempo: 'ostre', styl: 'lalki', sound: true, voice: true, music: true, level: 'normalny', rumble: true, dead: 25, bloom: true, maps: null, arena: 'losowa', latwe: [true, true], skala: 1, lewa: false, jakosc: 'auto', poklatkowo: false };
 
 // Wspólna baza ciosów: obrażenia, posunięcie do przodu (m), odrzut. Zasięg i klatki pochodzą z animacji (ruchy.json).
 const BAZA = {
@@ -164,8 +165,8 @@ export const POSTACIE = {
     super: 'Do ostatniej kropli wosku', s1: { n: 'Gorący wosk', opis: 'chlapie woskiem, który parzy i klei', clip: 'cast', at: 11, fx: 'lob', model: 'wosk', dist: 2.9, dmg: 6, strefa: { r: 1.1, t: 3.4, dps: 5, kol: 0xffd88a, wolno: 1 } }, s2: { n: 'Zdmuchnięty', opis: 'gaśnie i przeskakuje na wylot', clip: 'dash', fx: 'dash', dist: 4.4, dmg: 7, przez: 1, dwa: 1 },
     lancuch: { a3: { b: 'b2' } }, combo: ['a a a b:Knot', 'a a b k:Cienie na ścianie', 'a b b a:Zaciek', 'b b a:Lichtarz', 'F+a b k:Przeciąg', 'k a a b:Północ przy świecy', 'unik a a b:Migotanie', 'B+a a a:Zapałka', 'k b k:Kopeć na suficie'] },
 };
-// Poprawka życia tylko w Złejnocce: szybkie tempo osłabia lekkie postacie, a wzmacnia ciężkie.
-export const WMROKU = { szpulka: 1.01, klemens: 1.08, walenty: 1.05, piernat: 1.17, kolatek: 0.88, slomislaw: 1.07, koszalek: 0.94, utopiec: 1.14, liczyrzepa: 1.18, smok: 0.91, boruta: 0.98, lupina: 1.01, chochla: 1.16, grudzien: 0.97, borowik: 0.95, babajaga: 1.01, bazyliszek: 0.93, skarbnik: 1.12, serafina: 0.93, rusalka: 1.01, barnaba: 0.94, strzyga: 0.95, firanka: 1.03, ambrozy: 1.04, planetnik: 1.03, nadawca: 1.02, zapiecek: 0.96, nakret: 0.97, poludnica: 0.96, licho: 1.01, sadzyk: 0.97, turon: 0.92, twardowski: 1.03, miara: 0.99, merezka: 0.98, ogarek: 0.95 };
+// Poprawka życia: szybkie tempo osłabia lekkie postacie, a wzmacnia ciężkie. Strojone wynikami test/balans.py.
+export const POPRAWKA = { klemens: 1.07, walenty: 1.03, piernat: 1.16, kolatek: 0.85, slomislaw: 1.1, koszalek: 0.92, utopiec: 1.12, liczyrzepa: 1.2, smok: 0.9, boruta: 0.98, lupina: 1.01, chochla: 1.11, grudzien: 0.98, borowik: 0.99, babajaga: 0.98, bazyliszek: 0.94, skarbnik: 1.15, serafina: 0.93, rusalka: 1.02, barnaba: 0.95, strzyga: 0.94, firanka: 1.04, ambrozy: 1.02, planetnik: 1.01, nadawca: 1.04, nakret: 0.94, poludnica: 0.96, licho: 1.05, sadzyk: 0.95, turon: 0.93, twardowski: 1.05, miara: 1.01, ogarek: 0.96, szczypak: 0.96, naparstek: 0.98, klepsydra: 1.01 };
 export const KOLEJNOSC = Object.keys(POSTACIE);
 
 /** Łączy dane z animacji (ruchy.json) z tabelami powyżej. */

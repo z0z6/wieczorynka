@@ -1,6 +1,6 @@
 # Wieczorynka: Ostatnia dobranocka
 
-Bijatyka 3D z bronią w świecie wieczornych bajek. Czterdzieści postaci: dwadzieścia trzy oryginalne kukiełki i siedemnaście z polskich legend i podań. Szesnaście aren. Można grać samemu, we dwoje przeciwko sobie albo **w duecie przeciwko dwóm komputerom**, na jednym ekranie lub **przez internet**. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Złanocka** (pełna płynność, groźna charakteryzacja, złowieszcze areny).
+Bijatyka 3D z bronią w świecie wieczornych bajek. Czterdzieści postaci: dwadzieścia trzy oryginalne kukiełki i siedemnaście z polskich legend i podań. Szesnaście aren. Można grać samemu, we dwoje przeciwko sobie albo **w duecie przeciwko dwóm komputerom**, na jednym ekranie lub **przez internet**. Dwa style gry: **Dobranocka** (kolorowe, przytulne areny) i **Złanocka** (pełna płynność, groźna charakteryzacja, złowieszcze areny).
 
 ## Gra w przeglądarce
 
@@ -153,9 +153,20 @@ Liczby są w `ZASADY` w `app/js/dane.js`.
 - Z areny można wypaść dopiero poniżej 30% życia. Wcześniej postać łapie się krawędzi, a osłabiona może się raz na rundę uratować unikiem.
 - Po wstaniu z ziemi jest krótka nietykalność, a zamach w pierwszych klatkach można zamienić na osłonę.
 
-## Tempo Złejnocki
+## Tempo
 
-W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrowie i osłona rosną razem z tempem, więc rundy nie robią się krótsze. Mnożniki są w `TEMPA` w `app/js/dane.js`.
+Dobranocka i Złanocka mają te same zasady, tempo i siłę ciosów; różnią się wyglądem, arenami i muzyką. W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrowie i osłona rosną razem z tempem, więc rundy nie robią się krótsze. Mnożniki są w `TEMPA` w `app/js/dane.js`. Opcja „Dobranocka jak film lalkowy” przywraca ruch poklatkowy, sam obraz, bez wpływu na walkę.
+
+## Modele i wydajność
+
+Modele z Blendera przechodzą przez `blender/narzedzia/odchudz.mjs` (razem 184 MB -> 32 MB). Każdy plik ma trzy poziomy siatki na wspólnych wierzchołkach: pełny (błąd do 1,2 mm), na telefon (do 4 mm) i do cieni. Kolory i krągłość liczą się do błędu, więc wzory zostają. Poziom wybiera gra, a w opcjach można go zmienić („Szczegółowość postaci i aren”). `python3 test/wydajnosc.py` mierzy czas, trójkąty i to, czy pamięć nie rośnie z każdą walką.
+
+## Bezpieczeństwo
+
+- Strona ma Content-Security-Policy: ładuje tylko własne pliki i łączy się tylko z serwerem pokojów.
+- Wiadomości od drugiego gracza są traktowane jak obce: gra przyjmuje tylko znane nazwy i liczby, z limitem ilości. Połączenie jest bezpośrednie, więc obie osoby mogą poznać swoje adresy IP. Link do pokoju wysyłaj tylko znajomym.
+- Wersja na komputer nie ma dostępu do systemu z poziomu gry, a na Linuksie korzysta z piaskownicy Chromium wszędzie, gdzie system na to pozwala.
+- APK jest podpisany publicznym kluczem testowym. Własny klucz podaje się w zmiennych `KLUCZ_PLIK`, `KLUCZ_HASLO`, `KLUCZ_ALIAS`.
 
 ## Budowa projektu
 
