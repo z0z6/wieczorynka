@@ -54,7 +54,7 @@ class Kit:
         roll=lambda sg:keys(st,s.C,[(0,{}),(4,dict(hip=(0,.10*H*sg,-.16*H),hrot=(st['hrot'][0]*.4,4,-14*sg),tors=(st['tors'][0]*.4,16,-26*sg),sq=.92,fr=(.10*H,.14*H,.0,0),fl=(-.06*H,-.14*H,0,0)),'o'),(9,dict(hip=(0,.06*H*sg,-.05*H),tors=(st['tors'][0]*.6,10,-16*sg),hrot=(st['hrot'][0]*.6,2,-6*sg),fr=(.14*H,(.10+.12*(sg>0))*H,.06*H,0),fl=(-.10*H,(-.10-.12*(sg<0))*H,.06*H,0),sq=1.04)),(16,dict(S=1))])
         k['dodR']=roll(1); k['dodL']=roll(-1)
         k['dodB']=keys(st,s.C,[(0,{}),(3,dict(hip=(.02*H,0,-.16*H),tors=(st['tors'][0],20,0),sq=.92),'o'),(8,dict(rpos=(0,0,.20*H),hip=(-.06*H,0,0),tors=(st['tors'][0],-16,0),head=(0,8,0),fr=(.22*H,.08*H,.12*H,0,-20),fl=(.02*H,-.10*H,.10*H,0,-10),sq=1.05),'o'),(13,dict(rpos=(0,0,0),hip=(-.02*H,0,-.15*H),tors=(st['tors'][0],16,0),fr=fr,fl=fl,sq=.93),'i'),(18,dict(S=1))])
-        # wersja „mordobicie”: nizsza, szersza postawa, zywszy balans
+        # wersja na Zlanocke: nizsza, szersza postawa, zywszy balans
         d=dict(st); d['hip']=(st['hip'][0],0,st['hip'][2]-.055*H); d['tors']=(st['tors'][0]*1.12,st['tors'][1]+9,0); d['head']=(st['head'][0],st['head'][1]-2,0); w=lambda f:(f[0]*1.35,f[1]*1.25)+tuple(f[2:]); d['fr']=w(fr); d['fl']=w(fl)
         c=common_clips(d,H,s.C,.2); T=2*math.pi
         k['idle_m']=(lambda f:{**d,'hip':(d['hip'][0]+.02*H*math.sin(f/22*T),0,d['hip'][2]-.022*H*(1-math.cos(f/11*T))/2),'tors':(d['tors'][0]+3*math.sin(f/22*T),d['tors'][1]+2*math.sin(f/11*T),0),'hr':(d['hr'][0]+.02*H*math.sin(f/22*T),d['hr'][1],d['hr'][2]+.02*H*math.sin(f/11*T+.5))},22)

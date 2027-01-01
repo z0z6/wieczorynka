@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     ok('menu',E("__G.screen")=='menu')
     for x,s in (('btur','select'),('btre','select'),('bopc','opcje')): p.click('#'+x); ok(x,E("__G.screen")==s); p.keyboard.press('Escape'); ok(x+' wstecz',E("__G.screen")=='menu')
     p.click('#bopc'); p.click('#bhelp'); ok('pomoc',E("__G.screen")=='help'); p.keyboard.press('Escape'); ok('z pomocy do opcji',E("__G.screen")=='opcje'); p.click('#bpads'); ok('pady',E("__G.screen")=='pads'); p.keyboard.press('Escape'); p.keyboard.press('Escape'); ok('z opcji do menu',E("__G.screen")=='menu')
-    p.click('#st-m'); ok('styl mroczny',E("__G.CFG.styl+document.body.dataset.styl")=='mrokmrok'); p.click('#b1p'); ok('areny mroczne',E("document.querySelectorAll('#areny button').length")==4)
+    p.click('#st-m'); ok('styl mroczny',E("__G.CFG.styl+document.body.dataset.styl")=='mrokmrok'); p.click('#b1p'); ok('areny mroczne',E("document.querySelectorAll('#areny button').length")==9)
     p.click('#kf-firanka'); p.click('#kf-slomislaw'); ok('wybor',E("__ui.pick.slice(0,2).join()")=='firanka,slomislaw'); p.click('#blista'); ok('lista',E("__G.screen")=='lista' and E("document.querySelectorAll('#lcombo li').length")==9); p.keyboard.press('Escape'); ok('lista wraca do wyboru',E("__G.screen")=='select'); p.click('#go'); W(); ok('zbroja w mroku',E("__G.f[0].zbroja.length>0&&__G.f[0].zbroja.every(o=>o.visible)"))
     p.keyboard.press('Escape'); ok('pauza',E("__G.screen+__G.paused")=='pausetrue'); p.click('#bpopc'); p.keyboard.press('Escape'); ok('opcje wracaja do pauzy',E("__G.screen")=='pause'); p.click('#bquit'); ok('menu z walki',E("__G.screen")=='menu')
     # kazdy specjal i super kazdej postaci trafia albo dziala, bez bledow
@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     r=E("""async(ids)=>{const G=__G,o={};let n=0;for(const id of ids){await G.start(3,[id,'piernat'],'losowa');G.paused=true;const A=G.f[0],B=G.f[1];while(!G.live)G.step(1/60);
       for(const s of A.c.combo){const k=s.split(':')[0].split(' ');A.reset(-.6,Math.PI/2);B.reset(.6,-Math.PI/2);G.step(1/60);let i=0;if(k[0]==='unik'){A.poUniku=.2;i=1}const naj=[];const cis=t=>{const f=t.startsWith('F+')?1:t.startsWith('B+')?-1:0;A.buf={b:t.slice(-1),t:.42,f,s:0,g:false}};cis(k[i++]);let ost=0;for(let q=0;q<700;q++){const u=A.uzyte.length;G.step(1/60);G.freeze=0;B.hp=B.max;B.seria=B.seriaObr=0;if(A.st==='atk'&&A.uzyte.length>naj.length){naj.length=0;naj.push(...A.uzyte)}if(A.st==='atk'&&i<k.length&&A.uzyte.length===naj.length&&A.uzyte.length===(k[0]==='unik'?i-1:i)&&!A.buf&&A.klatka()>A.mv.act[0])cis(k[i++]);if(A.st==='free'&&q>20)break}const chce=k.length-(k[0]==='unik'?1:0);if(naj.length!==chce)o[id+' '+s]=naj.join(' ');else n++}}
       return [n,o]}""",ids); print(r); ok(f'kombosy {r[0]}/{len(ids)*9}',r[0]==len(ids)*9)
-    # tempo mordobicia: zdrowie rosnie razem z nim, a wybor sie zapisuje
+    # tempo Zlejnocki: zdrowie rosnie razem z nim, a wybor sie zapisuje
     r=E("""async()=>{__ui.styl('mrok');const o=[];for(const t of ['szybkie','ostre','szalone']){__G.CFG.tempo=t;await __G.start(3,['piernat','naparstek'],'losowa');o.push([__G.T.czas,__G.f[0].max])}__G.CFG.tempo='ostre';__ui.styl('lalki');await __G.start(3,['piernat','naparstek'],'losowa');o.push([__G.T.czas,__G.f[0].max]);return o}"""); print(r); ok('tempo i zdrowie',r[0][1]<r[1][1]<r[2][1] and r[3][0]==1 and r[3][1]==E("__G.f[0].c.hp"))
     # pad w walce
     E("()=>{__ui.menu()}"); p.click('#b2p'); p.click('#go'); W(); E("()=>{const G=__G;while(!G.live)G.step(1/60)}")

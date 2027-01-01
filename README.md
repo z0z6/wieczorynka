@@ -1,6 +1,6 @@
 # Wieczorynka: Ostatnia dobranocka
 
-Bijatyka 3D z bronią w świecie wieczornych bajek. Dwadzieścia osiem postaci: szesnaście oryginalnych kukiełek i dwanaście z polskich legend. Można grać samemu, we dwoje przeciwko sobie albo **w duecie na dwa pady przeciwko dwóm komputerom**. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Mordobicie** (pełna płynność, zbroje, złowieszcze areny).
+Bijatyka 3D z bronią w świecie wieczornych bajek. Czterdzieści postaci: dwadzieścia trzy oryginalne kukiełki i siedemnaście z polskich legend i podań. Szesnaście aren. Można grać samemu, we dwoje przeciwko sobie albo **w duecie na dwa pady przeciwko dwóm komputerom**. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Złanocka** (pełna płynność, groźna charakteryzacja, złowieszcze areny).
 
 ## Gra w przeglądarce
 
@@ -52,8 +52,33 @@ Tag `v*` (na przykład `git tag v0.2.0 && git push --tags`) tworzy wydanie z trz
 | Bałwan Grudzień | szabla z sopla | Gołoledź | Kula z niespodzianką | Zima trzydziestolecia |
 | Hetman Borowik | buzdygan z szyszki | Zarodniki | Kapeluszem w dół | Wysyp po deszczu |
 | Czajnik Barnaba | dwie filiżanki | Para z dziobka | Dwie kostki | Herbata na dwanaście osób |
+| Południca | kosa | Udar | Fala gorąca | Ostatni pokos |
+| Licho | wór z cudzym pechem | Zły wzrok | Kłoda pod nogi | Siedem chudych lat |
+| Płanetnik | bosak na burze | Grom | Wicher | Oberwanie chmury |
+| Zapiecek | pogrzebacz | Drzwiczki | Węgielki | Cug do samego komina |
+| Turoń | dzwon na drągu | Na rogi | Kłap | Trzy noce kolędy |
+| Pani Miara | centymetr z okuciem | Zaszewka | Szpilki z głowy | Dwa razy mierz |
+| Mistrz Sadzyk | wycior | Chmura sadzy | Z dachu na dach | Czyszczenie przewodu |
+| Ślimak Nadawca | stempel pocztowy | Listy | Śluz priorytetowy | Polecony za potwierdzeniem |
+| Rak Szczypak | dwa szczypce | Kleszcze | Muł rzeczny | Wrzątek nie straszny |
+| Pajęczyca Mereżka | dwa szydełka | Nić przewodnia | Zza szafy | Serwetka na sto oczek |
+| Blaszak Nakręt | klucz francuski | Zawirowanie | Śrubki | Pełna sprężyna |
+| Ogarek | mosiężny gasik | Gorący wosk | Zdmuchnięty | Do ostatniej kropli wosku |
 
-Postacie od Smoka Wawelskiego do Rusałki pochodzą z legend, podań ludowych i tekstu Marii Konopnickiej (zm. 1910). Pozostałe wymyślono dla tej gry. Wygląd, ciosy i imiona umiejętności powstały na potrzeby tej gry, bez wzorowania się na późniejszych ilustracjach i filmach.
+Postacie od Smoka Wawelskiego do Rusałki oraz Południca, Licho, Płanetnik, Zapiecek i Turoń pochodzą z legend, podań, obrzędów i tekstu Marii Konopnickiej (zm. 1910). Pozostałe wymyślono dla tej gry. Wygląd, ciosy i imiona umiejętności powstały na potrzeby tej gry, bez wzorowania się na późniejszych ilustracjach i filmach.
+
+## Areny
+
+| Dobranocka | Złanocka |
+| --- | --- |
+| Tamborek nad łóżkiem | Kuźnia pod łóżkiem |
+| Pieniek w ogrodzie | Wieża zegarowa |
+| Patera na kredensie | Cmentarz zabawek |
+| Pozytywka na półce | Dno studni |
+| Szklana kula | Teatr bez widzów |
+| Pokrywka w balii | Polana, która patrzy |
+| Bęben na strychu | Krypta pod kaplicą |
+| Nad dachami | Młyn na rozstajach |
 
 ## Sterowanie
 
@@ -95,7 +120,7 @@ Liczby są w `ZASADY` w `app/js/dane.js`.
 - Z areny można wypaść dopiero poniżej 30% życia. Wcześniej postać łapie się krawędzi, a osłabiona może się raz na rundę uratować unikiem.
 - Po wstaniu z ziemi jest krótka nietykalność, a zamach w pierwszych klatkach można zamienić na osłonę.
 
-## Tempo mordobicia
+## Tempo Złejnocki
 
 W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrowie i osłona rosną razem z tempem, więc rundy nie robią się krótsze. Mnożniki są w `TEMPA` w `app/js/dane.js`.
 
@@ -103,7 +128,7 @@ W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrow
 
 - `app/`: cała gra (HTML i moduły JS, bez kroku budowania). `js/dane.js` trzyma statystyki, kombosy i specjale, więc tam stroi się balans.
 - `blender/`: skrypty, z których powstają modele, animacje, areny, tekstury i plakaty (`pip install bpy scikit-image pillow`, potem `python3 tekstury.py`, `python3 eksport.py`, `python3 obrazy.py portrety`). Eksport zapisuje też pliki `.blend` w `blender/zrodla/`.
-  `kolizje.py` pilnuje, żeby broń i ręce nie wchodziły w ciało: dla każdej klatki szuka najmniejszej poprawki dłoni, kierunku broni i łokcia. Działa sam podczas eksportu i wypisuje głębokość przenikania przed i po.
+  `groza()` w `chars5.py` robi charakteryzację na Złanockę dla każdej postaci: płonące oczy, rogi, pęknięcia, łańcuchy, strzępy. `kolizje.py` pilnuje, żeby broń i ręce nie wchodziły w ciało: dla każdej klatki szuka najmniejszej poprawki dłoni, kierunku broni i łokcia. Działa sam podczas eksportu i wypisuje głębokość przenikania przed i po.
 - `electron/`, `android/`: powłoki. `npm install && npm start` uruchamia grę na komputerze.
 - `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów, a `python3 test/podloga.py` sprawdza, czy broń żadnej postaci nie wchodzi pod podłogę (Playwright).
 
