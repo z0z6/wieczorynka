@@ -90,7 +90,19 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: paczki, pattern: '*-*', merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" paczki/*.AppImage paczki/*.exe paczki/*.apk --repo "$GITHUB_REPOSITORY" --title "Ostatnia dobranocka $GITHUB_REF_NAME" --generate-notes
+      - name: Wydanie z paczkami
         env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          W="$(node -p "require('./package.json').version")"; OPIS="docs/wydania/$W.md"; PLIKI=(paczki/*.AppImage paczki/*.exe paczki/*.apk)
+          if [ "$GITHUB_REF_NAME" != "v$W" ]; then echo "::error::Tag $GITHUB_REF_NAME nie pasuje do wersji $W w package.json."; exit 1; fi
+          # Wydanie mogło już powstać w przeglądarce (to ono tworzy tag). Wtedy tylko dokładamy paczki, a opis wpisujemy, jeśli jest pusty.
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ -f "$OPIS" ]; then N=(--notes-file "$OPIS"); else N=(--generate-notes); fi
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Ostatnia dobranocka $W" "${N[@]}"
+          elif [ -f "$OPIS" ] && [ -z "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body -q .body | tr -d '[:space:]')" ]; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Ostatnia dobranocka $W" --notes-file "$OPIS"
+          fi
+          gh release upload "$GITHUB_REF_NAME" "${PLIKI[@]}" --repo "$GITHUB_REPOSITORY" --clobber

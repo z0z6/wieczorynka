@@ -10,7 +10,7 @@ Strona odświeża się sama po każdej zmianie w `app/` na gałęzi `main` (`.gi
 
 ## Pobieranie
 
-Zakładka **Actions**, ostatnie udane „Budowanie”, na dole „Artifacts”:
+Najprościej z zakładki [**Releases**](https://github.com/z0z6/wieczorynka/releases). Najświeższe paczki są też w zakładce **Actions**: ostatnie udane „Budowanie”, na dole „Artifacts” (trzeba być zalogowanym):
 
 | Paczka | System |
 | --- | --- |
@@ -18,7 +18,7 @@ Zakładka **Actions**, ostatnie udane „Budowanie”, na dole „Artifacts”:
 | `linux-appimage` | Linux x64 (`chmod +x`, potem uruchom) |
 | `windows-portable` | Windows x64, bez instalacji. Zapis ustawień powstaje obok pliku |
 
-Tag `v*` (na przykład `git tag v0.2.0 && git push --tags`) tworzy wydanie z trzema plikami.
+Nowe wydanie: w zakładce **Releases** kliknij **Draft a new release**, wpisz tag zgodny z wersją w `package.json` (na przykład `v0.9.0`) i opublikuj. Po kilku minutach pojawią się w nim trzy pliki, a pusty opis uzupełni się z `docs/wydania/`.
 
 ## Postacie
 
