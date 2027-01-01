@@ -1,6 +1,6 @@
 # Wieczorynka: Ostatnia dobranocka
 
-Bijatyka 3D z bronią w świecie wieczornych bajek. Czterdzieści postaci: dwadzieścia trzy oryginalne kukiełki i siedemnaście z polskich legend i podań. Szesnaście aren. Można grać samemu, we dwoje przeciwko sobie albo **w duecie na dwa pady przeciwko dwóm komputerom**. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Złanocka** (pełna płynność, groźna charakteryzacja, złowieszcze areny).
+Bijatyka 3D z bronią w świecie wieczornych bajek. Czterdzieści postaci: dwadzieścia trzy oryginalne kukiełki i siedemnaście z polskich legend i podań. Szesnaście aren. Można grać samemu, we dwoje przeciwko sobie albo **w duecie przeciwko dwóm komputerom**, na jednym ekranie lub **przez internet**. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Złanocka** (pełna płynność, groźna charakteryzacja, złowieszcze areny).
 
 ## Gra w przeglądarce
 
@@ -120,6 +120,18 @@ Prawdziwe, symulowane walki komputer kontra komputer, wyrenderowane w Cycles (`p
 
 Dwoje ludzi w jednej drużynie, dwa komputery w drugiej, wszyscy naraz na arenie, 90 sekund na rundę. Partnera nie da się zranić. Gracz trzyma się jednego rywala; cel zmienia przycisk albo przytrzymanie gałki w stronę drugiego. Kto odpadnie, tego partner może raz na rundę obudzić, trzymając przy nim osłonę. Na łatwym i normalnym jednego gracza atakuje naraz tylko jeden komputer. Na ekranie wyboru każdy pad ma własny kursor i sam zatwierdza postać.
 
+## Gra przez internet
+
+Menu, **Gra przez internet**, **Załóż pokój**. Druga osoba otwiera link albo wpisuje pięcioznakowy kod. Działa między przeglądarką, Windows, Linuxem i Androidem, pod warunkiem że obie strony mają tę samą wersję gry. Do wyboru jest pojedynek i duet kontra dwa komputery. Tryb, styl, arenę i poziom ustawia osoba, która założyła pokój. Po zerwaniu można wrócić tym samym kodem.
+
+Jak to działa (`app/js/siec.js`):
+
+- Gracze łączą się wprost ze sobą (WebRTC). Publiczny serwer [PeerJS](https://peerjs.com) tylko kojarzy ich po kodzie. Własny serwer (`npx peer`) ustawia się w stałej `SERWER`.
+- Po sieci idą same naciśnięcia, a obie strony liczą tę samą walkę w krokach po 1/60 sekundy. Opóźnienie sterowania jest równe dla obu osób i dobiera się samo do łącza.
+- Wszystko, co wpływa na wynik walki, losuje się przez `G.kosc()`, a nie `Math.random()`. Inaczej walka rozjedzie się między graczami. Efekty i dźwięki mogą losować dowolnie.
+- Co pół sekundy strony porównują skrót stanu. Gdyby się różnił, gospodarz przysyła swój i walka trwa dalej.
+- Niektóre sieci firmowe i szkolne blokują takie połączenia. Wtedy pomaga inne Wi-Fi albo internet z telefonu.
+
 ## Obrona
 
 | Ruch | Jak | Co daje |
@@ -151,8 +163,8 @@ W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrow
 - `blender/`: skrypty, z których powstają modele, animacje, areny, tekstury i plakaty (`pip install bpy scikit-image pillow`, potem `python3 tekstury.py`, `python3 eksport.py`, `python3 obrazy.py portrety`, `python3 widoki.py`, `python3 tla.py`). Eksport zapisuje też pliki `.blend` w `blender/zrodla/`.
   `groza()` w `chars5.py` robi charakteryzację na Złanockę dla każdej postaci: płonące oczy, rogi, pęknięcia, łańcuchy, strzępy. `kolizje.py` pilnuje, żeby broń i ręce nie wchodziły w ciało: dla każdej klatki szuka najmniejszej poprawki dłoni, kierunku broni i łokcia. Działa sam podczas eksportu i wypisuje głębokość przenikania przed i po.
 - `electron/`, `android/`: powłoki. `npm install && npm start` uruchamia grę na komputerze.
-- `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów, a `python3 test/podloga.py` sprawdza, czy broń żadnej postaci nie wchodzi pod podłogę (Playwright).
+- `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów, a `python3 test/podloga.py` sprawdza, czy broń żadnej postaci nie wchodzi pod podłogę (Playwright). `python3 test/siec.py` rozgrywa walkę między dwiema przeglądarkami przy opóźnieniu i gubionych pakietach, a `python3 test/zgodnosc.py` sprawdza, czy walka każdej postaci liczy się tak samo na różnych komputerach.
 
 APK jest podpisany kluczem testowym z repozytorium. To wystarcza do prywatnej instalacji i aktualizacji, ale przed publikacją w sklepie trzeba go zastąpić własnym, tajnym kluczem.
 
-Three.js: licencja MIT (`app/vendor/three-LICENSE`). Kroje Ranchers, Alegreya Sans i Grenze Gotisch: SIL Open Font License.
+Three.js: licencja MIT (`app/vendor/three-LICENSE`). PeerJS: licencja MIT (`app/vendor/peerjs-LICENSE`). Kroje Ranchers, Alegreya Sans i Grenze Gotisch: SIL Open Font License.
