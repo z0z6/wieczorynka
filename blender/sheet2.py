@@ -1,4 +1,4 @@
-import sys; from prev import *; import anims3 as anims2,chars3 as chars2
+import sys; from prev import *; import anims4 as anims2,chars4 as chars2,kolizje
 from PIL import Image,ImageDraw
 who=sys.argv[1].split(','); names=sys.argv[2].split(','); nf=int(sys.argv[3]) if len(sys.argv)>3 else 6; S=170
 W=Image.new('RGB',(S*nf*len(who),S*len(names)))

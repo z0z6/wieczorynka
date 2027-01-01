@@ -1,6 +1,6 @@
 # Portrety i plakaty do menu. Uzycie: python3 obrazy.py portrety|plakat_lalki|plakat_mrok
-import sys; from prev import *; import chars3 as chars2,anims3 as anims2,arena,arenas2
-OUT='../app/img/'; CH='naparstek,piernat,chochla,klemens,walenty,kolatek,szpulka,firanka,slomislaw,smok,babajaga,bazyliszek,twardowski,boruta,koszalek'.split(',')
+import sys; from prev import *; import chars4 as chars2,anims4 as anims2,kolizje,arena,arenas2
+OUT='../app/img/'; CH='naparstek,piernat,chochla,klemens,walenty,kolatek,szpulka,firanka,slomislaw,smok,babajaga,bazyliszek,twardowski,boruta,koszalek'.split(',')+chars2.NOWE
 def light(loc,t,e,sz,c):
     l=bpy.data.lights.new('l','AREA'); l.energy=e; l.size=sz; l.color=c; o=bpy.data.objects.new('l',l); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=(V(t)-V(loc)).to_track_quat('-Z','Y').to_euler(); return o
 def clear(): [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='LIGHT']
@@ -10,8 +10,8 @@ def brud():   # wersja mroczna: ciemniejsze, zuzyte barwy
             nt=m.node_tree; b=nt.nodes['Principled BSDF']; l=b.inputs['Base Color'].links
             if l: h=nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value=.72; h.inputs['Value'].default_value=.62; s=l[0].from_socket; nt.links.new(s,h.inputs['Color']); nt.links.new(h.outputs[0],b.inputs['Base Color'])
 def put(n,clip,f,loc,yaw,mrok=False,ex=None,Mt=None):
-    R,P,D=getattr(chars2,n)(); P.build(n,Mt,R.ob); st,K,mv=getattr(anims2,n)(D)
-    if mrok: chars2.mrok(R,D,n).build(n+'z',Mt,R.ob)
+    R,P,D=getattr(chars2,n)(); P.build(n,Mt,R.ob); st,K,mv=getattr(anims2,n)(D); Z=chars2.mrok(R,D,n); K=kolizje.popraw(R,[P,Z],{clip:K[clip]},cicho=True)
+    if mrok: Z.build(n+'z',Mt,R.ob)
     R.sim=None; R.fresh=True; at,N=K[clip]
     for q in range(-20,f+1): p=dict(at(max(q,0))); p['ex']=ex or {}; R.apply(p); R.fresh=False
     R.ob.location=loc; R.ob.rotation_euler[2]=math.radians(yaw); return R,D
@@ -20,7 +20,7 @@ def out(fn,w,h,s,exp=0,look='AgX - Medium High Contrast'):
 W=sys.argv[1]
 if len(sys.argv)>2: CH=sys.argv[2].split(',')
 if W=='portrety':
-    bgs=dict(naparstek=(.55,.13,.08),piernat=(.03,.16,.14),chochla=(.50,.30,.06),klemens=(.16,.07,.17),walenty=(.03,.14,.20),kolatek=(.30,.13,.05),szpulka=(.05,.20,.20),firanka=(.36,.09,.14),slomislaw=(.12,.15,.05),smok=(.08,.20,.10),babajaga=(.24,.16,.05),bazyliszek=(.34,.26,.04),twardowski=(.07,.10,.26),boruta=(.33,.10,.04),koszalek=(.30,.24,.10))
+    bgs=dict(naparstek=(.55,.13,.08),piernat=(.03,.16,.14),chochla=(.50,.30,.06),klemens=(.16,.07,.17),walenty=(.03,.14,.20),kolatek=(.30,.13,.05),szpulka=(.05,.20,.20),firanka=(.36,.09,.14),slomislaw=(.12,.15,.05),smok=(.08,.20,.10),babajaga=(.24,.16,.05),bazyliszek=(.34,.26,.04),twardowski=(.07,.10,.26),boruta=(.33,.10,.04),koszalek=(.30,.24,.10),skarbnik=(.34,.20,.08),utopiec=(.06,.16,.26),strzyga=(.30,.08,.16),lajkonik=(.07,.24,.30),liczyrzepa=(.16,.22,.30),rusalka=(.10,.22,.12),lupina=(.36,.16,.08),klepsydra=(.10,.14,.30),ambrozy=(.10,.18,.24),serafina=(.26,.12,.24),grudzien=(.10,.24,.36),borowik=(.14,.20,.07),barnaba=(.36,.20,.10))
     for n in CH:
         for mr in(False,True):
             bpy.ops.wm.read_factory_settings(use_empty=True); Mt=mats(); 
@@ -29,7 +29,7 @@ if W=='portrety':
             z=D['neck']+.18; k=D['sh']/.95
             if mr: clear(); light((-2.5,1.8,3),(0,0,z),620,1,(1,.25,.12)); light((2.8,1.2,2.2),(0,0,z),420,1,(.45,.7,1)); light((-.8,-3.2,z+1.4),(0,0,z),260,.8,(1,.85,.7))
             s=-1 if n in('piernat','naparstek','firanka','klemens','szpulka') else 1
-            aim(cam,(s*1.45*k,-3.5*k,z-(.35 if mr else -.10)),(dict(klemens=.10,walenty=-.04,firanka=.08).get(n,0)*k,-.05,z+dict(boruta=.10,smok=.06,twardowski=.05,koszalek=.10,slomislaw=.10,klemens=.12,naparstek=.06,walenty=.06).get(n,.02)),128 if n not in('klemens','firanka','walenty') else 112); out(f'{n}{"_m" if mr else ""}.jpg',400,400,40,.4 if mr else .25)
+            aim(cam,(s*1.45*k,-3.5*k,z-(.35 if mr else -.10)),(dict(klemens=.10,walenty=-.04,firanka=.08).get(n,0)*k,-.05,z+dict(boruta=.10,smok=.06,twardowski=.05,koszalek=.10,slomislaw=.10,klemens=.12,naparstek=.06,walenty=.06,lajkonik=.16,liczyrzepa=.14,lupina=.14,borowik=.10,barnaba=-.20,strzyga=.10,klepsydra=.10,grudzien=.10,skarbnik=.06).get(n,.02)),128 if n not in('klemens','firanka','walenty','lajkonik','liczyrzepa','borowik','barnaba','lupina') else 104 if n in('lajkonik','borowik','barnaba') else 112); out(f'{n}{"_m" if mr else ""}.jpg',400,400,40,.4 if mr else .25)
 elif W=='ikona':
     bpy.ops.wm.read_factory_settings(use_empty=True); Mt=mats(); R,D=put('naparstek','idle',0,(0,0,0),0,False,None,Mt); cam=stage(1024,1024,64); bg=bpy.context.scene.world.node_tree.nodes['Background']; bg.inputs[0].default_value=(.03,.16,.14,1); bg.inputs[1].default_value=1.; OUT='/tmp/'; aim(cam,(-1.45,-3.5,1.28),(.02,-.05,1.20),190); out('ikona.jpg',1024,1024,64,.3)
 elif W=='plakat_lalki':

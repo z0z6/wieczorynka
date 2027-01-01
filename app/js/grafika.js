@@ -32,9 +32,9 @@ const NOISE = `float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n`;
 function zTekstura(m, t, skala, sila, o = {}) {
   m.onBeforeCompile = s => {
-    s.uniforms.uT = { value: tex(t) }; s.uniforms.uMrok = o.scena ? { value: 0 } : uMrok; s.uniforms.uKam = o.kam || { value: 0 };
+    s.uniforms.uT = { value: tex(t) }; s.uniforms.uMrok = o.scena ? { value: 0 } : uMrok; s.uniforms.uKam = o.kam || { value: 0 }; s.uniforms.uBlysk = o.blysk || { value: 0 };
     s.vertexShader = 'varying vec3 vRest; varying vec3 vRestN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position; vRestN=normal;');
-    s.fragmentShader = 'uniform sampler2D uT; uniform float uMrok; uniform float uKam; varying vec3 vRest; varying vec3 vRestN;\n' + NOISE + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uT; uniform float uMrok; uniform float uKam; uniform float uBlysk; varying vec3 vRest; varying vec3 vRestN;\n' + NOISE + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${o.alt ? 'diffuseColor.rgb=mix(diffuseColor.rbg,diffuseColor.gbr,.35);' : ''}
 vec3 tp=vRest*${skala.toFixed(3)}, tw=pow(abs(normalize(vRestN)),vec3(4.)); tw/=tw.x+tw.y+tw.z;
@@ -49,14 +49,14 @@ if(uKam>.01){ float lk=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=
 #define TB(uvx,uvy,nn,ww) { vec3 T=qa*uvx.x+qb*uvy.x, B=qa*uvx.y+qb*uvy.y; float d=max(dot(T,T),dot(B,B)); float k=d>0.?inversesqrt(d):0.; dN+=(T*(nn.x*2.-1.)+B*(nn.y*2.-1.))*k*ww; }
 TB(dx.zy,dy.zy,ta,tw.x) TB(dx.xz,dy.xz,tb,tw.y) TB(dx.xy,dy.xy,tc,tw.z)
 normal=normalize(normal+dN*${(sila * 1.5).toFixed(2)}); }`)
-      .replace('#include <opaque_fragment>', `${o.metal ? '' : `float rimv=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=diffuseColor.rgb*rimv*mix(.5,.9,uMrok)*mix(vec3(.8,1.,.98),vec3(1.1,.75,.7),uMrok);`}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `${o.metal ? '' : `float rimv=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=diffuseColor.rgb*rimv*mix(.5,.9,uMrok)*mix(vec3(.8,1.,.98),vec3(1.1,.75,.7),uMrok);`}\nif(uBlysk>.01) outgoingLight=mix(outgoingLight,vec3(1.,.93,.82),uBlysk*.62);\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => ['t', t, skala, sila, o.metal, o.alt, o.scena].join(); return m;
 }
 export function ubierz(root, scena, alt) {
-  const S = p => new THREE.MeshStandardMaterial({ vertexColors: true, ...p }), cache = {}, kam = root.userData.kam = { value: 0 };
+  const S = p => new THREE.MeshStandardMaterial({ vertexColors: true, ...p }), cache = {}, kam = root.userData.kam = { value: 0 }, blysk = root.userData.blysk = { value: 0 };
   const zrob = n => { if (n === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); if (n === 'sky') { const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); m.color.setScalar(.72); return m; }
     if (n === 'metal') return S({ roughness: .27, metalness: 1, envMapIntensity: 3 }); if (n === 'gloss') return S({ roughness: scena ? .18 : .12, envMapIntensity: scena ? 1.1 : 2 });
-    const d = MAT[n] || MAT.felt, me = d[3] > 0; return zTekstura(S({ roughness: d[2], metalness: d[3], envMapIntensity: me ? 2.8 : 1 }), d[0], d[1] * (scena && !['stone', 'planks'].includes(n) ? .3 : 1), d[4], { metal: me, alt, scena, kam }); };
+    const d = MAT[n] || MAT.felt, me = d[3] > 0; return zTekstura(S({ roughness: d[2], metalness: d[3], envMapIntensity: me ? 2.8 : 1 }), d[0], d[1] * (scena && !['stone', 'planks'].includes(n) ? .3 : 1), d[4], { metal: me, alt, scena, kam, blysk }); };
   root.traverse(o => {
     if (!o.isMesh) return; const n = o.material.name; o.frustumCulled = !o.isSkinnedMesh; if (/zbroja/.test(o.name) || /zbroja/.test(o.parent?.name || '')) o.userData.zbroja = true;
     if (o.material.map && /^(plansza|tkanina|sciana)/.test(n)) { const t = o.material.map; t.anisotropy = 8; const k = n.split('_')[1]; o.material = new THREE.MeshStandardMaterial({ map: t, roughness: { gloss: .22, hammered: .42 }[k] ?? .92, metalness: k === 'hammered' ? .55 : 0, envMapIntensity: 1.2 }); if (MAT[k] && k !== 'gloss') zTekstura(o.material, MAT[k][0], MAT[k][1] * (k === 'stone' ? .7 : .22), .4, { scena: 1 }); }

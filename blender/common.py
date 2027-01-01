@@ -151,7 +151,7 @@ class Rig:
         for n,p,h in d.get('extra',[]): b(n,p,h,up,.15)
         bpy.ops.object.mode_set(mode='OBJECT')
         for pb in s.ob.pose.bones: pb.rotation_mode='QUATERNION'
-    def solve(s,P):
+    def pozy(s,P):
         d=s.D; W={}
         c=lambda a:V((-a[1],-a[0],a[2]))
         def rot(a): return (M.Rotation(math.radians(a[0]),3,'Z')@M.Rotation(math.radians(a[1]),3,'X')@M.Rotation(math.radians(a[2]),3,'Y'))
@@ -174,11 +174,16 @@ class Rig:
             else:
                 g=P['grip']; free=c(P['hl']); on=s.hRreal+wd*d['grip']; t=free.lerp(on,g)
             pole=cR@V((sg*.7,.45,-.8)); a,b=d['ua'],d['fa']; v=t-sh; L=min(max(v.length,abs(a-b)+.02),(a+b)*.995); u=v.normalized()
-            x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); pp=(pole-u*pole.dot(u)).normalized(); el=sh+u*x+pp*h; hn=sh+u*L
+            x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); pp=(pole-u*pole.dot(u)).normalized(); sw=P.get('lok'+sd,0.); pp=Q(u,sw)@pp if sw else pp; el=sh+u*x+pp*h; hn=sh+u*L
             ref=-pp
             W['uarm'+sd]=A@M.Translation(sh)@frame(el-sh,ref).to_4x4(); W['farm'+sd]=A@M.Translation(el)@frame(hn-el,ref).to_4x4(); W['hand'+sd]=A@M.Translation(hn)@frame(hn-el,ref).to_4x4()
-            if sd=='R': s.hRreal=hn; W['weapon']=A@M.Translation(hn)@frame(wd,c(P['wu'])).to_4x4()
+            if sd=='R': s.hRreal=hn; W['weapon']=A@M.Translation(hn+wd*P.get('sl',0.))@frame(wd,c(P['wu'])).to_4x4()   # sl: chwyt przesuwa sie po drzewcu
         if d.get('w2'): W['weaponL']=W['handL'].copy(); W['weaponL']=M.Translation(W['handL'].translation)@(A.to_3x3()@frame(c(P['wd2']),c(P['wu2']))).to_4x4()
+        for sd,sg,k in (('R',-1,'fr'),('L',1,'fl')):
+            hj=hp+hr@V((d['hpx']*sg,0,0)); F=P[k]; ank=c(F[:3])+V((0,0,d['ank'])); yaw=F[3] if len(F)>3 else 0; toe=F[4] if len(F)>4 else 0
+            fR=rot((yaw,toe,0)); a,b=d['th'],d['shn']; v=ank-hj; L=min(max(v.length,.08),(a+b)*.998); u=v.normalized(); an=hj+u*L
+            pole=(fR@FR+hr@FR+V((sg*.25,0,0))); x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); pp=(pole-u*pole.dot(u)).normalized(); kn=hj+u*x+pp*h
+            W['thigh'+sd]=A@M.Translation(hj)@frame(kn-hj,pp).to_4x4(); W['shin'+sd]=A@M.Translation(kn)@frame(an-kn,pp).to_4x4(); W['foot'+sd]=A@M.Translation(an)@(fR@s.rest['foot'+sd].to_3x3()).to_4x4()
         if d.get('chain'):
             h0,Lc,n=d['chain']; sl=Lc/n; w3=A.to_3x3()@wd; tip=W['weapon'].translation+w3*h0; stf=P['stf']; ref=A.to_3x3()@c(P['wu'])
             if s.sim is None or s.fresh: s.sim=[tip+(w3*stf+V((0,0,-1))*(1-stf)).normalized()*sl*(i+1) for i in range(n)]; s.old=[x.copy() for x in s.sim]
@@ -188,18 +193,18 @@ class Rig:
                 for _ in range(6):
                     q=tip
                     for i in range(n): dd=s.sim[i]-q; s.sim[i]=q+dd.normalized()*sl if dd.length>1e-6 else q+V((0,0,-sl)); q=s.sim[i]
-                for i in range(n): s.sim[i].z=max(s.sim[i].z,.10)
+                for i in range(n):
+                    s.sim[i].z=max(s.sim[i].z,.10)
+                    if s.cialo: s.sim[i]=s.cialo(W,s.sim[i],.06 if i<n-1 else .17)
             q=tip
             for i in range(n): dd=(s.sim[i]-q); W[f'ch{i}']=M.Translation(q)@frame(dd,ref).to_4x4(); q=q+dd.normalized()*sl
-        for sd,sg,k in (('R',-1,'fr'),('L',1,'fl')):
-            hj=hp+hr@V((d['hpx']*sg,0,0)); F=P[k]; ank=c(F[:3])+V((0,0,d['ank'])); yaw=F[3] if len(F)>3 else 0; toe=F[4] if len(F)>4 else 0
-            fR=rot((yaw,toe,0)); a,b=d['th'],d['shn']; v=ank-hj; L=min(max(v.length,.08),(a+b)*.998); u=v.normalized(); an=hj+u*L
-            pole=(fR@FR+hr@FR+V((sg*.25,0,0))); x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); pp=(pole-u*pole.dot(u)).normalized(); kn=hj+u*x+pp*h
-            W['thigh'+sd]=A@M.Translation(hj)@frame(kn-hj,pp).to_4x4(); W['shin'+sd]=A@M.Translation(kn)@frame(an-kn,pp).to_4x4(); W['foot'+sd]=A@M.Translation(an)@(fR@s.rest['foot'+sd].to_3x3()).to_4x4()
         for n,p,h in d.get('extra',[]):
             W[n]=W[p]@s.rest[p].inverted()@s.rest[n]
             e=P.get('ex',{}).get(n)
             if e is not None: e=e if isinstance(e,tuple) else (e,0,0); W[n]=W[n]@Euler([math.radians(x) for x in e]).to_matrix().to_4x4()
+        s.A=A; return W
+    def solve(s,P):
+        W=s.pozy(P)
         out={}
         for n,p in s.par.items():
             base=(W[p]@s.rest[p].inverted()@s.rest[n]) if p else s.rest[n]
@@ -215,4 +220,4 @@ class Rig:
                 pb.keyframe_insert('rotation_quaternion',frame=fr)
                 if n in('root','hips','spine','chest','head') or n.startswith(('hand','farm','foot','shin','weapon')): pb.keyframe_insert('location',frame=fr)
                 if n in('eyes',): pb.keyframe_insert('scale',frame=fr)
-    last={}; sim=None; fresh=True
+    last={}; sim=None; fresh=True; cialo=None

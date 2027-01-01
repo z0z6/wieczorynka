@@ -1,6 +1,6 @@
 # Wieczorynka: Ostatnia dobranocka
 
-Bijatyka 3D z bronią w świecie wieczornych bajek. Piętnaścioro wojowników: dziewięcioro oryginalnych kukiełek i sześcioro z polskich legend. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Mordobicie** (pełna płynność, zbroje, złowieszcze areny).
+Bijatyka 3D z bronią w świecie wieczornych bajek. Dwadzieścia osiem postaci: szesnaście oryginalnych kukiełek i dwanaście z polskich legend. Można grać samemu, we dwoje przeciwko sobie albo **w duecie na dwa pady przeciwko dwóm komputerom**. Dwa style gry: **Dobranocka** (ruch jak w filmie lalkowym, spokojne areny) i **Mordobicie** (pełna płynność, zbroje, złowieszcze areny).
 
 ## Gra w przeglądarce
 
@@ -39,8 +39,21 @@ Tag `v*` (na przykład `git tag v0.2.0 && git push --tags`) tworzy wydanie z trz
 | Pan Twardowski | szabla | Lustro | Na Księżyc | Cyrograf |
 | Diabeł Boruta | maczuga | Pod ziemię | Smoła | Skarbiec łęczycki |
 | Koszałek-Opałek | gęsie pióro | Kleks | Fruwające kartki | Księga od deski do deski |
+| Skarbnik | kilof | Zawał | Urobek | Ostatnia szychta |
+| Utopiec | kotwica na łańcuchu | Na dno | Topiel | Siedem sążni |
+| Strzyga | dwa sierpy | Krzyk o trzeciej | Drugie serce | Dwunaste uderzenie |
+| Lajkonik | złota buława | Galop | Na szczęście | Pochód przez Rynek |
+| Liczyrzepa | kostur z korzeniem | Lawina | Halny | Góra się budzi |
+| Rusałka Wierzbina | bicz z witek | Korowód | Oczko wodne | Noc Kupały |
+| Kapral Łupina, dziadek do orzechów | halabarda | Salwa orzechów | Musztra | Parada o świcie |
+| Pani Klepsydra | wskazówka zegara | Zatrzymana chwila | Cofnięta minuta | Godzina zero |
+| Żółw Ambroży | latarnia i wieko beczki | Światłem w oczy | Pod skorupę | Cisza nocna |
+| Mysz Serafina | klucz do spiżarni | Pęk kluczy | Tajne przejście | Wszystkie zamki naraz |
+| Bałwan Grudzień | szabla z sopla | Gołoledź | Kula z niespodzianką | Zima trzydziestolecia |
+| Hetman Borowik | buzdygan z szyszki | Zarodniki | Kapeluszem w dół | Wysyp po deszczu |
+| Czajnik Barnaba | dwie filiżanki | Para z dziobka | Dwie kostki | Herbata na dwanaście osób |
 
-Ostatnia szóstka pochodzi z legend, baśni ludowych i tekstu Marii Konopnickiej (zm. 1910). Wygląd, ciosy i imiona umiejętności powstały na potrzeby tej gry, bez wzorowania się na późniejszych ilustracjach i filmach.
+Postacie od Smoka Wawelskiego do Rusałki pochodzą z legend, podań ludowych i tekstu Marii Konopnickiej (zm. 1910). Pozostałe wymyślono dla tej gry. Wygląd, ciosy i imiona umiejętności powstały na potrzeby tej gry, bez wzorowania się na późniejszych ilustracjach i filmach.
 
 ## Sterowanie
 
@@ -49,10 +62,38 @@ Ostatnia szóstka pochodzi z legend, baśni ludowych i tekstu Marii Konopnickiej
 | Ruch | WSAD | strzałki | gałka |
 | Cięcie / z góry / kopniak | F / G / H | J / K / L | X / Y / B |
 | Osłona | R | I | A lub RB |
-| Unik | Q | U | LB |
+| Unik | Q | U | LB lub szarpnięcie prawej gałki |
 | Specjal / super | T / Y | O / P | RT / LT |
+| Zmiana celu (duet) | E | N | VIEW lub R3 |
 
 W pojedynkę działają oba zestawy, spacja osłania, Shift robi unik. Osłona razem z cięciem to rzut. F11 włącza pełny ekran. Przyciski pada można zmienić w opcjach.
+
+Na padzie działa domyślnie **łatwe sterowanie** (Opcje, Pady, osobno dla każdego gracza): samo cięcie prowadzi przez całe nazwane kombosy, specjal dobiera się do odległości, a odbicie ma szersze okno.
+
+## Duet kontra dwa komputery
+
+Dwoje ludzi w jednej drużynie, dwa komputery w drugiej, wszyscy naraz na arenie, 90 sekund na rundę. Partnera nie da się zranić. Gracz trzyma się jednego rywala; cel zmienia przycisk albo przytrzymanie gałki w stronę drugiego. Kto odpadnie, tego partner może raz na rundę obudzić, trzymając przy nim osłonę. Na łatwym i normalnym jednego gracza atakuje naraz tylko jeden komputer. W ekranie wyboru kursor jest wspólny, a wybór trafia do tego, kto nacisnął.
+
+## Obrona
+
+| Ruch | Jak | Co daje |
+| --- | --- | --- |
+| Osłona w ruchu | osłona + kierunek | powolne cofanie i obchodzenie |
+| Odbicie | osłona tuż przed trafieniem | ogłusza napastnika |
+| Odepchnięcie | osłona + kopniak | robi miejsce, kosztuje trochę osłony |
+| Unik, odskok, przeskok | unik + bok / tył / przód | chwila nietykalności |
+| Zerwanie chwytu | cięcie w chwili chwytu | oboje odskakują |
+| Przewrót | unik w locie | od razu na nogach |
+| Wyrwanie | unik w trakcie obrywania | przerywa serię za 50% paska |
+
+## Uczciwa walka
+
+Liczby są w `ZASADY` w `app/js/dane.js`.
+
+- Po 9 trafieniach z rzędu albo utracie 42% życia w jednej serii trafiany odlatuje i przez chwilę jest nietykalny.
+- Drugie ogłuszenie, przybicie lub skamienienie w ciągu 5 sekund trwa około jednej trzeciej czasu.
+- Z areny można wypaść dopiero poniżej 30% życia. Wcześniej postać łapie się krawędzi, a osłabiona może się raz na rundę uratować unikiem.
+- Po wstaniu z ziemi jest krótka nietykalność, a zamach w pierwszych klatkach można zamienić na osłonę.
 
 ## Tempo mordobicia
 
@@ -62,6 +103,7 @@ W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrow
 
 - `app/`: cała gra (HTML i moduły JS, bez kroku budowania). `js/dane.js` trzyma statystyki, kombosy i specjale, więc tam stroi się balans.
 - `blender/`: skrypty, z których powstają modele, animacje, areny, tekstury i plakaty (`pip install bpy scikit-image pillow`, potem `python3 tekstury.py`, `python3 eksport.py`, `python3 obrazy.py portrety`). Eksport zapisuje też pliki `.blend` w `blender/zrodla/`.
+  `kolizje.py` pilnuje, żeby broń i ręce nie wchodziły w ciało: dla każdej klatki szuka najmniejszej poprawki dłoni, kierunku broni i łokcia. Działa sam podczas eksportu i wypisuje głębokość przenikania przed i po.
 - `electron/`, `android/`: powłoki. `npm install && npm start` uruchamia grę na komputerze.
 - `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów (Playwright).
 
