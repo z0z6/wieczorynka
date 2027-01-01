@@ -21,7 +21,6 @@
     "electronLanguages": ["pl", "en-US"],
     "directories": { "output": "dist", "buildResources": "build" },
     "afterPack": "build/afterPack.js",
-    "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "enableEmbeddedAsarIntegrityValidation": true, "onlyLoadAppFromAsar": true, "enableCookieEncryption": false },
     "linux": { "target": "AppImage", "syncDesktopName": true, "category": "Game", "icon": "build/icon.png", "executableName": "wieczorynka", "artifactName": "Ostatnia-dobranocka-${version}-linux-${arch}.${ext}" },
     "win": { "target": "portable", "icon": "build/icon.png" },
     "portable": { "artifactName": "Ostatnia-dobranocka-${version}-windows-portable.${ext}" }
