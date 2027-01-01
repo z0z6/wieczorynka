@@ -187,17 +187,21 @@ class Rig:
         if d.get('chain'):
             h0,Lc,n=d['chain']; sl=Lc/n; w3=A.to_3x3()@wd; tip=W['weapon'].translation+w3*h0; stf=P['stf']; ref=A.to_3x3()@c(P['wu'])
             if s.sim is None or s.fresh: s.sim=[tip+(w3*stf+V((0,0,-1))*(1-stf)).normalized()*sl*(i+1) for i in range(n)]; s.old=[x.copy() for x in s.sim]
+            zk=d.get('kula',.10); fwd=A.to_3x3()@V((0,-1,0)); bok=V((tip.x-A.translation.x,tip.y-A.translation.y,0)); bok=(bok if bok.length>.05 else V((fwd.x,fwd.y,0))).normalized()
+            def ogniwo(q,t,i):   # ogniwo stalej dlugosci; gdy siega podlogi, kladzie sie na niej w bok, zamiast odbijac w gore
+                dd=t-q; dd=dd.normalized()*sl if dd.length>1e-6 else V((0,0,-sl)); z=zk if i>=n-2 else .03; r=q+dd
+                if r.z>=z: return r
+                h=V((dd.x,dd.y,0)); h=h.normalized() if h.length>.15*sl else (h/sl+bok*.3).normalized(); dz=min(max(z-q.z,-sl),sl*.9); return q+h*math.sqrt(max(sl*sl-dz*dz,0))+V((0,0,dz))
             for _ in range(4):   # lancuch: calkowanie Verleta, 4 podkroki na klatke
                 for i in range(n):
                     x=s.sim[i]; v=(x-s.old[i])*.965; s.old[i]=x.copy(); x=x+v+V((0,0,-9.8))*(1/120)**2; s.sim[i]=x.lerp(tip+w3*sl*(i+1),stf*.45)
                 for _ in range(6):
                     q=tip
-                    for i in range(n): dd=s.sim[i]-q; s.sim[i]=q+dd.normalized()*sl if dd.length>1e-6 else q+V((0,0,-sl)); q=s.sim[i]
+                    for i in range(n): s.sim[i]=ogniwo(q,s.sim[i],i); q=s.sim[i]
                 for i in range(n):
-                    s.sim[i].z=max(s.sim[i].z,.10)
                     if s.cialo: s.sim[i]=s.cialo(W,s.sim[i],.06 if i<n-1 else .17)
             q=tip
-            for i in range(n): dd=(s.sim[i]-q); W[f'ch{i}']=M.Translation(q)@frame(dd,ref).to_4x4(); q=q+dd.normalized()*sl
+            for i in range(n): r=ogniwo(q,s.sim[i],i); W[f'ch{i}']=M.Translation(q)@frame(r-q,ref).to_4x4(); q=r
         for n,p,h in d.get('extra',[]):
             W[n]=W[p]@s.rest[p].inverted()@s.rest[n]
             e=P.get('ex',{}).get(n)

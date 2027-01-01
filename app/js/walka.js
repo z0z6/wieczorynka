@@ -10,11 +10,24 @@ const t1 = new V3(), t2 = new V3(), q1 = new THREE.Quaternion(), e1 = new THREE.
 const LEZY = ['launch', 'down', 'sleep', 'fall'], NIETYK = ['down', 'getup', 'fall', 'sleep', 'win'];
 export const KOSZT = 30;
 
+// ---------- podłoga dla broni ----------
+const KSZTALT = {}, pw = new V3(), ph = new V3(), pr = new V3(), pa = new V3(), pq = new THREE.Quaternion(), pq2 = new THREE.Quaternion(), GORA = new V3(0, 1, 0), LUZ = .012;
+/** Skrajne punkty każdej części broni w układzie jej kości, policzone raz z prawdziwej siatki (bez zgadywania promieni). */
+function ksztalt(id, root) {
+  if (KSZTALT[id]) return KSZTALT[id]; const P = {}; root.updateMatrixWorld(true);
+  root.traverse(o => { if (!o.isSkinnedMesh) return; const J = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) { let k = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, k)) k = j; const q = J.getComponent(i, k), n = o.skeleton.bones[q].name; if (/^(weaponL?|ch\d+)$/.test(n)) (P[n] ||= []).push(new V3().fromBufferAttribute(A, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[q])); } });
+  const kier = []; for (let i = 0; i < 46; i++) { const y = 1 - 2 * (i + .5) / 46, r = Math.sqrt(1 - y * y), a = i * 2.39996; kier.push(new V3(Math.cos(a) * r, y, Math.sin(a) * r)); }
+  const out = []; for (const n of ['weapon', 'weaponL', ...Object.keys(P).filter(n => /^ch\d/.test(n)).sort()]) if (P[n]) { const z = new Set(); for (const d of kier) { let b = -1e9, w = null; for (const v of P[n]) { const q = v.dot(d); if (q > b) { b = q; w = v; } } z.add(w); } out.push([n, [...z].map(v => v.clone()), 0]); }
+  // przedostatnie ogniwo trzyma koniec sznurka na tyle wysoko, żeby ciężarek mógł się położyć obok, a nie stanąć na sztorc
+  const l = out.filter(q => /^ch/.test(q[0])), k = l.length; if (k > 1) { const r = Math.max(...l[k - 1][1].map(v => Math.hypot(v.x, v.z))); const dl = P[l[0][0]].reduce((m, v) => Math.max(m, v.y), 0); l[k - 2][2] = r; l[k - 2][1].push(new V3(0, dl, 0)); }
+  return KSZTALT[id] = out;
+}
+
 export class Fighter {
   constructor(id, idx, alt) {
     this.id = id; this.c = POSTACIE[id]; this.idx = idx; this.root = SK.clone(GLB[id].scene); ubierz(this.root, false, alt); scene.add(this.root); this.mixer = new THREE.AnimationMixer(this.root); this.acts = {};
     for (const cl of GLB[id].animations) this.acts[cl.name] = this.mixer.clipAction(cl);
-    this.bones = {}; this.root.traverse(o => { if (o.isBone) this.bones[o.name] = o; }); this.trail = new Trail(this.c.smuga); this.trail2 = this.c.dwie ? new Trail(this.c.smuga) : null;
+    this.bones = {}; this.root.traverse(o => { if (o.isBone) this.bones[o.name] = o; }); this.bron = ksztalt(id, this.root).map(([n, p, zapas]) => ({ b: this.bones[n], p, w: p.map(() => new V3()), zapas })); this.trail = new Trail(this.c.smuga); this.trail2 = this.c.dwie ? new Trail(this.c.smuga) : null;
     const b = this.bones; this.springs = [['cp1', .5, 95], ['cp2', .8, 70], ['cp3', 1, 50], ['sc1', .9, 95], ['sc2', 1.2, 70], ['sc3', 1.4, 50], ['cap1', .25, 95], ['cap2', .5, 70], ['cap3', .8, 50], ['tl1', .35, 80], ['tl2', .5, 60], ['tl3', .4, 50], ['tl4', .4, 45], ['an1', .5, 60]].filter(([n]) => b[n]).map(([n, k, w]) => ({ b: b[n], q0: b[n].quaternion.clone(), k, w, x: 0, vx: 0, z: 0, vz: 0 }));
     this.wings = ['wgL', 'wgL2', 'wgR', 'wgR2'].filter(n => b[n]).map(n => ({ b: b[n], q0: b[n].quaternion.clone(), s: n[2] === 'L' ? 1 : -1, d: n.length > 3 })); this.flap = 0;
     this.zbroja = []; this.root.traverse(o => { if (o.userData.zbroja) this.zbroja.push(o); }); this.styl();
@@ -171,6 +184,24 @@ export class Fighter {
     this.ulga(o, dir); return true;
   }
 
+  /** Broń opiera się o podłogę zamiast przez nią przechodzić. Od dłoni w dół łańcucha: każda część obraca się wokół swojego początku o najmniejszy kąt, przy którym cała jest nad ziemią. */
+  nadPodloga() {
+    if (this.st === 'fall') return; const dno = (this.pos.y < -.5 ? this.pos.y : 0) + LUZ;
+    this.root.updateMatrixWorld(true);
+    for (const { b, p, w, zapas } of this.bron) for (let proba = 0; proba < 3; proba++) {
+      const M = b.matrixWorld; let y = 1e9, j = 0; for (let i = 0; i < p.length; i++) { w[i].copy(p[i]).applyMatrix4(M); if (zapas && i === p.length - 1) w[i].y -= zapas; if (w[i].y < y) { y = w[i].y; j = i; } } if (y >= dno) break;
+      ph.setFromMatrixPosition(M); for (const v of w) v.sub(ph); pr.copy(w[j]).setY(0); if (pr.lengthSq() < 1e-4) pr.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); pa.crossVectors(pr, GORA).normalize();
+      const ost = w[w.length - 1], niz = k => { pq.setFromAxisAngle(pa, k); let m = 1e9; for (const v of w) { if (zapas && v === ost) { pw.copy(v); pw.y += zapas; } else pw.copy(v); let q = pw.applyQuaternion(pq).y; if (zapas && v === ost) q -= zapas; if (q < m) m = q; } return m + ph.y; };
+      let kat = 0, naj = y; for (let k = .06; k < 2.9 && naj < dno; k += .06) for (const z of [k, -k]) { const m = niz(z); if (m > naj) { naj = m; kat = z; } if (m >= dno) break; }
+      if (naj >= dno) { let a = kat - Math.sign(kat) * .06, c = kat; for (let i = 0; i < 5; i++) { const q = (a + c) / 2; if (niz(q) >= dno) c = q; else a = q; } kat = c; } if (kat) { this.obroc(b, pa, kat); const dalej = b.children.find(q => q.isBone && /^ch\d/.test(q.name)); if (dalej) this.obroc(dalej, pa, -kat); }   // reszta sznurka zwisa dalej tak, jak zwisała
+      if (naj >= dno) break; const bark = this.bones[b.name === 'weapon' ? 'uarmR' : b.name === 'weaponL' ? 'uarmL' : '']; if (!bark) break;   // dłoń leży za nisko: unieś całe ramię i przymierz broń jeszcze raz
+      pr.setFromMatrixPosition(b.matrixWorld); pw.setFromMatrixPosition(bark.matrixWorld); pr.sub(pw); const l = pr.length(), h = pr.y; pr.y = 0; if (pr.lengthSq() < 1e-4) break; pa.crossVectors(pr, GORA).normalize(); const a0 = Math.asin(clamp(h / l, -1, 1)), a1 = Math.asin(clamp((h + dno - naj + .01) / l, -1, 1)); this.obroc(bark, pa, a1 - a0);
+    }
+  }
+
+  /** Obrót kości o kąt wokół osi podanej w świecie. */
+  obroc(b, os, kat) { pq.setFromAxisAngle(os, kat); b.parent.getWorldQuaternion(pq2); b.quaternion.premultiply(pq2).premultiply(pq).premultiply(pq2.invert()); b.updateMatrixWorld(true); }
+
   // Styl lalkowy: pozy łapane kilkanaście razy na sekundę, jak w filmie poklatkowym. Styl mroczny: pełna płynność i ostrzejszy zamach.
   anim(dt) {
     this.accum += dt; const mrok = uMrok.value, hz = mrok ? 0 : ['atk', 'launch', 'hit', 'block', 'parry', 'dodge'].includes(this.st) ? 24 : 15, klucz = this.st + this.curName + this.uzyte.length, go = !hz || this.accum >= 1 / hz || klucz !== this.bylo; this.bylo = klucz; { const b = this.root.userData.blysk; b.value = Math.max(0, b.value - dt * 7); }
@@ -178,7 +209,7 @@ export class Fighter {
     const d = this.accum; this.accum = 0; const K = this.root.userData.kam; K.value = damp(K.value, this.stat.kamien > 0 ? 1 : 0, this.stat.kamien > 0 ? 18 : 9, d); if (this.stat.kamien > 0) { this.trail.tick(d); this.trail2?.tick(d); return; } const m = this.mv, f = this.klatka(), a0 = m ? Math.min(m.act[0], 20) : 0, a1 = m ? Math.min(m.act[1], 26) : 0, hot = this.st === 'atk' && f > a0 - 3 && f - d * 30 < (m.act[1] < 900 ? m.act[1] : a1) + 1, n = hot ? 5 : 1, w = this.bones[this.c.koniec || 'weapon'], bron = this.bones.weapon;
     for (let i = 0; i < n; i++) {
       if (mrok && this.st === 'atk' && this.cur) { const fi = f - d * 30 * (n - 1 - i) / n, wf = fi < a0 ? a0 * Math.pow(Math.max(0, fi) / a0, 1.55) : fi; this.cur.timeScale = 0; this.cur.time = clamp(wf / 30, 0, this.cur.getClip().duration); }
-      this.mixer.update(d / n); if (hot && bron && m.kind !== 'k') { this.root.updateMatrixWorld(true); if (this.c.koniec) { const p = new V3(0, .02, 0).applyMatrix4(w.matrixWorld), q = new V3(0, .30, 0).applyMatrix4(w.matrixWorld); this.trail.add(p, q); } else { this.trail.add(new V3(0, this.c.tip[0], 0).applyMatrix4(bron.matrixWorld), new V3(0, this.c.tip[1], 0).applyMatrix4(bron.matrixWorld)); if (this.trail2) this.trail2.add(new V3(0, this.c.tip[0], 0).applyMatrix4(this.bones.weaponL.matrixWorld), new V3(0, this.c.tip[1], 0).applyMatrix4(this.bones.weaponL.matrixWorld)); } } }
+      this.mixer.update(d / n); this.nadPodloga(); if (hot && bron && m.kind !== 'k') { if (this.c.koniec) { const p = new V3(0, .02, 0).applyMatrix4(w.matrixWorld), q = new V3(0, .30, 0).applyMatrix4(w.matrixWorld); this.trail.add(p, q); } else { this.trail.add(new V3(0, this.c.tip[0], 0).applyMatrix4(bron.matrixWorld), new V3(0, this.c.tip[1], 0).applyMatrix4(bron.matrixWorld)); if (this.trail2) this.trail2.add(new V3(0, this.c.tip[0], 0).applyMatrix4(this.bones.weaponL.matrixWorld), new V3(0, this.c.tip[1], 0).applyMatrix4(this.bones.weaponL.matrixWorld)); } } }
     t2.copy(this.pos).sub(this.prev).divideScalar(Math.max(d, .001)); this.prev.copy(this.pos); const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw), vf = clamp(t2.x * sn + t2.z * cs, -9, 9), vs = clamp(t2.x * cs - t2.z * sn, -9, 9), lie = LEZY.includes(this.st) || this.st === 'getup', sp = this.st === 'atk' ? 3 : 0, tm = performance.now() / 1000;
     for (const s of this.springs) { const tx = lie ? 0 : clamp(-(vf + sp) * .13 * s.k + Math.sin(tm * 2 + s.k * 4) * .03, -.75, .10), tz = lie ? 0 : clamp(-vs * .10 * s.k, -.4, .4); const h = Math.min(d, .07); for (let i = 0; i < 4; i++) { s.vx += ((tx - s.x) * s.w - s.vx * 9) * h / 4; s.x += s.vx * h / 4; s.vz += ((tz - s.z) * s.w - s.vz * 9) * h / 4; s.z += s.vz * h / 4; } s.b.quaternion.copy(s.q0).multiply(q1.setFromEuler(e1.set(clamp(s.x, -.9, .16), 0, s.z))); }
     if (this.wings.length) { const szyb = this.st === 'atk' || this.st === 'dodge' ? 15 : this.c.unosi ? 7 : 2.6, amp = lie ? 0 : this.st === 'atk' ? .5 : this.c.unosi ? .34 : .10; this.flap += d * szyb; for (const g of this.wings) { const a = Math.sin(this.flap - (g.d ? .9 : 0)) * amp * (g.d ? .8 : 1) + (lie ? .3 : this.c.unosi ? -.12 : -.38); g.b.quaternion.copy(g.q0).multiply(q1.setFromEuler(e1.set(0, g.s * a * .9, g.s * a * .35))); } }

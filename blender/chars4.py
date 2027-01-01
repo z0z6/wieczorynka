@@ -47,7 +47,7 @@ def skarbnik():   # duch kopalni: korpus z bryl wegla, w szczelinach zar, kryszt
     p=curve([(0,.86,.44),(0,.97,.26),(0,1.02,0),(0,.97,-.26),(0,.86,-.44)],26); tube(P,np.c_[O[0]+p[:,0],-p[:,1],O[2]+p[:,2]],np.r_[np.linspace(.004,.040,13),np.linspace(.040,.004,13)],'#aab4bb','weapon','brushed',9); return R,P,D
 
 def utopiec():   # topielec z jeziora: pletwy, wodorosty, siec i kotwica
-    D=dict(hip=.55,spine=.68,chest=.90,neck=1.10,sh=1.00,shx=.215,ua=.29,fa=.29,hpx=.11,th=.235,shn=.225,ank=.09,grip=.15,chain=(.16,.62,5),obr=(.165,1.07),eyes=(0,-.18,1.34),extra=[('cp1','head',(0,.15,1.28)),('cp2','cp1',(0,.24,1.06)),('cap1','head',(0,0,1.48))])
+    D=dict(hip=.55,spine=.68,chest=.90,neck=1.10,sh=1.00,shx=.215,ua=.29,fa=.29,hpx=.11,th=.235,shn=.225,ank=.09,grip=.15,chain=(.16,.62,5),kula=0.07,obr=(.165,1.07),eyes=(0,-.18,1.34),extra=[('cp1','head',(0,.15,1.28)),('cp2','cp1',(0,.24,1.06)),('cap1','head',(0,0,1.48))])
     R=Rig('utopiec',D); P=Parts(); a=srgb('#5f8f8a'); b=srgb('#2f5660'); br=srgb('#cfd9b8')
     def sk(v): return mix(mix(b,a,S(.10,-.08,v[:,1])),b*.8,(np.sin(v[:,0]*40)*np.sin(v[:,2]*38)>.62)*.6)
     P.sdf(union([ell((0,0,1.29),(.19,.185,.185)),ell((0,-.10,1.21),(.165,.115,.085))],.05),.015,lambda v:mix(sk(v),br,S(1.235,1.19,v[:,2])*(v[:,1]<0)),'head','skin')
@@ -143,7 +143,7 @@ def liczyrzepa():   # duch gor: glazy, mech, korzenie. Kostur z wyrwanego swierk
     P.sphere(O+np.array((0,-1.27,0)),(.095,.085,.095),lambda v:gr(v),'weapon','stone',14); return R,P,D
 
 def rusalka():   # duch wierzby znad rzeki: lodygi, baz kwiatowa, wlosy z lisci
-    D=dict(hip=.62,spine=.75,chest=.93,neck=1.14,sh=1.06,shx=.155,ua=.29,fa=.29,hpx=.085,th=.27,shn=.26,ank=.09,grip=.15,chain=(.20,1.05,7),obr=(.10,1.13),eyes=(0,-.17,1.33),extra=[('cp1','head',(0,.13,1.34)),('cp2','cp1',(0,.20,1.08)),('cp3','cp2',(0,.24,.82)),('an1','head',(0,0,1.46))])
+    D=dict(hip=.62,spine=.75,chest=.93,neck=1.14,sh=1.06,shx=.155,ua=.29,fa=.29,hpx=.085,th=.27,shn=.26,ank=.09,grip=.15,chain=(.20,1.05,7),kula=0.05,obr=(.10,1.13),eyes=(0,-.17,1.33),extra=[('cp1','head',(0,.13,1.34)),('cp2','cp1',(0,.20,1.08)),('cp3','cp2',(0,.24,.82)),('an1','head',(0,0,1.46))])
     R=Rig('rusalka',D); P=Parts(); sk=srgb('#b9cfa0'); zi=srgb('#3f7a4a'); ro=srgb('#e9a0b0'); P.sdf(union([ell((0,-.01,1.31),(.150,.150,.160)),ell((0,-.05,1.22),(.095,.090,.07))],.04),.0125,lambda v:mix(sk,ro,np.exp(-(((abs(v[:,0])-.085)/.035)**2+((v[:,2]-1.265)/.028)**2))*(v[:,1]<-.05)*.8),'head','skin'); P.sdf(cone((0,0,1.20),(0,0,1.06),.050,.060),.0125,'#b9cfa0','head','skin')
     for sg in(1,-1): P.sphere((sg*.064,-.132,1.335),(.036,.026,.042),'#f4f2dc','eyes','gloss',12); P.sphere((sg*.064,-.152,1.332),(.021,.012,.027),'#7a3f8a','eyes','gloss',9); P.sphere((sg*.064+.008,-.163,1.345),.007,'#ffffff','eyes','gloss',5); P.sdf(cone((sg*.025,-.158,1.397),(sg*.115,-.118,1.400),.009,.005),.006,'#2f5a3a','head','felt'); G=np.array([[(sg*(.14+.15*t),.0+.04*t,1.32+.09*t+(u-.5)*.075*math.sin(min(1,t*.9+.15)*math.pi)) for u in rows(5)] for t in rows(10)]); sheet(P,G,np.broadcast_to(zi,(10,5,3)).copy(),'head','skin',.009)
     tube(P,curve([(-.03,-.148,1.238),(0,-.153,1.232),(.03,-.148,1.238)],7),.007,'#b0506a','head','felt',5)

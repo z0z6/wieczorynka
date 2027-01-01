@@ -105,7 +105,7 @@ W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrow
 - `blender/`: skrypty, z których powstają modele, animacje, areny, tekstury i plakaty (`pip install bpy scikit-image pillow`, potem `python3 tekstury.py`, `python3 eksport.py`, `python3 obrazy.py portrety`). Eksport zapisuje też pliki `.blend` w `blender/zrodla/`.
   `kolizje.py` pilnuje, żeby broń i ręce nie wchodziły w ciało: dla każdej klatki szuka najmniejszej poprawki dłoni, kierunku broni i łokcia. Działa sam podczas eksportu i wypisuje głębokość przenikania przed i po.
 - `electron/`, `android/`: powłoki. `npm install && npm start` uruchamia grę na komputerze.
-- `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów (Playwright).
+- `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów, a `python3 test/podloga.py` sprawdza, czy broń żadnej postaci nie wchodzi pod podłogę (Playwright).
 
 APK jest podpisany kluczem testowym z repozytorium. To wystarcza do prywatnej instalacji i aktualizacji, ale przed publikacją w sklepie trzeba go zastąpić własnym, tajnym kluczem.
 

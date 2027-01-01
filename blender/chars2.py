@@ -115,7 +115,7 @@ def klemens():
     return R,P,D
 
 def walenty():
-    D=dict(hip=.60,spine=.72,chest=.92,neck=1.12,sh=1.03,shx=.20,ua=.27,fa=.27,hpx=.10,th=.25,shn=.25,ank=.10,grip=.15,chain=(.30,.52,4),eyes=(0,-.17,1.42),extra=[('tl1','hips',(0,.17,.74)),('tl2','tl1',(0,.36,.92))])
+    D=dict(hip=.60,spine=.72,chest=.92,neck=1.12,sh=1.03,shx=.20,ua=.27,fa=.27,hpx=.10,th=.25,shn=.25,ank=.10,grip=.15,chain=(.30,.52,4),kula=0.17,eyes=(0,-.17,1.42),extra=[('tl1','hips',(0,.17,.74)),('tl2','tl1',(0,.36,.92))])
     R=Rig('walenty',D); P=Parts(); cr=srgb('#f3dfae');rst=srgb('#b9552a');dk=srgb('#233f3b')
     P.sdf(union([ell((0,0,1.40),(.165,.165,.165)),cone((0,.0,1.33),(0,.02,1.08),.135,.17)],.06),.015,lambda v:mix(rst,cr,S(1.10,1.28,v[:,2])),lambda v:{'head':S(1.10,1.20,v[:,2]),'chest':1-S(1.10,1.20,v[:,2])},'feather')
     P.sdf(union([cone((0,-.13,1.40),(0,-.305,1.365),.062,.012),ell((0,-.14,1.40),(.06,.06,.045))],.02),.010,'#e8a62e','head','leather'); P.sdf(cone((0,-.13,1.355),(0,-.235,1.335),.038,.012),.010,'#c98724','head','leather')
@@ -176,7 +176,7 @@ def kolatek():
     return R,P,D
 
 def szpulka():
-    D=dict(hip=.46,spine=.57,chest=.73,neck=.92,sh=.87,shx=.145,ua=.24,fa=.24,hpx=.09,th=.20,shn=.19,ank=.07,grip=.2,chain=(.10,.95,6),eyes=(0,-.21,1.15),extra=[('tl1','hips',(0,.14,.52)),('tl2','tl1',(0,.34,.62)),('tl3','tl2',(0,.40,.92)),('tl4','tl3',(0,.30,1.20)),('sc1','chest',(-.05,.13,.90)),('sc2','sc1',(-.10,.24,.80))])
+    D=dict(hip=.46,spine=.57,chest=.73,neck=.92,sh=.87,shx=.145,ua=.24,fa=.24,hpx=.09,th=.20,shn=.19,ank=.07,grip=.2,chain=(.10,.95,6),kula=0.135,eyes=(0,-.21,1.15),extra=[('tl1','hips',(0,.14,.52)),('tl2','tl1',(0,.34,.62)),('tl3','tl2',(0,.40,.92)),('tl4','tl3',(0,.30,1.20)),('sc1','chest',(-.05,.13,.90)),('sc2','sc1',(-.10,.24,.80))])
     R=Rig('szpulka',D); P=Parts(); r1=srgb('#c2562a');r2=srgb('#8e3418');cr=srgb('#f6e3c0')
     hs=union([ell((0,0,1.11),(.205,.19,.18)),cone((0,-.11,1.07),(0,-.245,1.06),.095,.040),cone((.12,.02,1.23),(.155,.04,1.37),.055,.018),cone((-.12,.02,1.23),(-.155,.04,1.37),.055,.018)],.045)
     P.sdf(hs,.0135,lambda v:mix(mix(r1,cr,S(1.085,1.045,v[:,2]-.12*(v[:,1]+.2))*(v[:,1]<.0)),r2,S(1.30,1.36,v[:,2])),'head','fur')
