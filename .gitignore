@@ -8,3 +8,8 @@ android/app/build/
 android/build/
 android/local.properties
 *.log
+*.p12
+*.pfx
+*.jks
+KLUCZ_BASE64.txt
+haslo.txt

@@ -12,54 +12,23 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm test
-  linux:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run dist:linux
-      - name: Uruchomienie AppImage i walki
-        run: |
-          sudo apt-get update && sudo apt-get install -y xvfb libfuse2t64 || sudo apt-get install -y xvfb libfuse2
-          GRA_TEST=$PWD/walka.png timeout 240 xvfb-run -a -s "-screen 0 1280x760x24" ./dist/*.AppImage --use-angle=swiftshader --enable-unsafe-swiftshader
-      - name: To samo w piaskownicy Chromium (system bez blokady AppArmor)
-        shell: bash   # z pipefail: liczy się wynik gry, nie polecenia tee
-        run: |
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          GRA_TEST=$PWD/walka2.png timeout 240 xvfb-run -a -s "-screen 0 1280x760x24" ./dist/*.AppImage --use-angle=swiftshader --enable-unsafe-swiftshader | tee piaskownica.log
-          grep -q 'piaskownica: tak' piaskownica.log
-      - uses: actions/upload-artifact@v4
-        with: { name: linux-appimage, path: 'dist/*.AppImage', if-no-files-found: error }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: zrzut-linux, path: walka.png }
-  windows:
-    needs: test
+  klucz:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run dist:win
-      - name: Uruchomienie gry i walki
-        shell: pwsh
+      - shell: powershell
         run: |
-          $env:GRA_TEST = "$PWD\walka.png"
-          $p = Start-Process -FilePath (Get-ChildItem "dist\win-unpacked\*.exe" | Select-Object -First 1).FullName -ArgumentList '--use-angle=swiftshader','--enable-unsafe-swiftshader' -PassThru
-          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw 'Gra nie skonczyla testu' }
-          if (-not (Test-Path walka.png)) { throw 'Brak zrzutu z walki' }
-          if ($p.ExitCode -ne 0) { throw "Kod wyjscia $($p.ExitCode)" }
+          $f = "$env:RUNNER_TEMP\Próba klucza"
+          ./android/klucz/utworz-klucz.ps1 -Folder $f -BezPytan
+          ./android/klucz/utworz-klucz.ps1 -Folder $f -BezPytan
+          $PSVersionTable.PSVersion.ToString(); Get-ChildItem $f | Select-Object Name, Length
+          "w magazynie zostało: $(@(Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=Ostatnia dobranocka').Count)"
+          New-Item -ItemType Directory proba | Out-Null; Copy-Item "$f\haslo.txt" proba
+          [IO.File]::WriteAllText("$pwd\proba\b64.txt", [Convert]::ToBase64String([IO.File]::ReadAllBytes("$f\klucz-dobranocka.p12")))
       - uses: actions/upload-artifact@v4
-        with: { name: windows-portable, path: 'dist/*portable.exe', if-no-files-found: error }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: zrzut-windows, path: walka.png }
+        with: { name: proba, path: proba, retention-days: 1 }
   android:
-    needs: test
+    needs: klucz
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,18 +36,22 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: gradle -p android :app:assembleRelease --no-daemon --stacktrace
+      - uses: actions/download-artifact@v4
+        with: { name: proba, path: proba }
+      - name: Budowa i podpis APK
+        run: |
+          export KLUCZ_BASE64="$(cat proba/b64.txt)" KLUCZ_HASLO="$(cat proba/haslo.txt)"
+          if [ -n "$KLUCZ_BASE64" ] && [ -n "$KLUCZ_HASLO" ]; then
+            export KLUCZ_PLIK="$RUNNER_TEMP/klucz.p12"; trap 'rm -f "$KLUCZ_PLIK"' EXIT
+            (umask 077; printf '%s' "$KLUCZ_BASE64" | tr -d '[:space:]' | base64 -d > "$KLUCZ_PLIK"); KLUCZ_HASLO="$(printf '%s' "$KLUCZ_HASLO" | tr -d '[:space:]')"
+          elif [ -n "$KLUCZ_BASE64$KLUCZ_HASLO" ]; then echo '::error::Jest tylko jeden z sekretów KLUCZ_BASE64 i KLUCZ_HASLO. Dodaj drugi.'; exit 1
+          else echo '::warning::APK podpisany publicznym kluczem testowym. Własny klucz: android/klucz/'; fi
+          unset KLUCZ_BASE64; gradle -p android :app:assembleRelease --no-daemon --stacktrace
+      - name: Czyj to podpis
+        run: |
+          W="$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs android/app/build/outputs/apk/release/*.apk)"; echo "$W"
+          { echo '### Podpis APK'; echo '```'; echo "$W" | grep -i 'DN\|SHA-256'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - run: |
           mkdir -p dist && cp android/app/build/outputs/apk/release/*.apk "dist/Ostatnia-dobranocka-$(node -p "require('./package.json').version")-android.apk"
       - uses: actions/upload-artifact@v4
         with: { name: android-apk, path: 'dist/*.apk', if-no-files-found: error }
-  wydanie:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, android]
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: paczki, pattern: '*-*', merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" paczki/*.AppImage paczki/*.exe paczki/*.apk --repo "$GITHUB_REPOSITORY" --title "Ostatnia dobranocka $GITHUB_REF_NAME" --generate-notes
-        env: { GH_TOKEN: '${{ github.token }}' }

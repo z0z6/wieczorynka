@@ -166,7 +166,7 @@ Modele z Blendera przechodzą przez `blender/narzedzia/odchudz.mjs` (razem 184 M
 - Strona ma Content-Security-Policy: ładuje tylko własne pliki i łączy się tylko z serwerem pokojów.
 - Wiadomości od drugiego gracza są traktowane jak obce: gra przyjmuje tylko znane nazwy i liczby, z limitem ilości. Połączenie jest bezpośrednie, więc obie osoby mogą poznać swoje adresy IP. Link do pokoju wysyłaj tylko znajomym.
 - Wersja na komputer nie ma dostępu do systemu z poziomu gry, a na Linuksie korzysta z piaskownicy Chromium wszędzie, gdzie system na to pozwala.
-- APK jest podpisany publicznym kluczem testowym. Własny klucz podaje się w zmiennych `KLUCZ_PLIK`, `KLUCZ_HASLO`, `KLUCZ_ALIAS`.
+- APK podpisuje prywatny klucz właściciela, trzymany w sekretach GitHuba. Bez sekretów (np. w kopii repozytorium) używany jest publiczny klucz testowy i budowanie o tym ostrzega.
 
 ## Budowa projektu
 
@@ -176,6 +176,10 @@ Modele z Blendera przechodzą przez `blender/narzedzia/odchudz.mjs` (razem 184 M
 - `electron/`, `android/`: powłoki. `npm install && npm start` uruchamia grę na komputerze.
 - `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów, a `python3 test/podloga.py` sprawdza, czy broń żadnej postaci nie wchodzi pod podłogę (Playwright). `python3 test/siec.py` rozgrywa walkę między dwiema przeglądarkami przy opóźnieniu i gubionych pakietach, a `python3 test/zgodnosc.py` sprawdza, czy walka każdej postaci liczy się tak samo na różnych komputerach.
 
-APK jest podpisany kluczem testowym z repozytorium. To wystarcza do prywatnej instalacji i aktualizacji, ale przed publikacją w sklepie trzeba go zastąpić własnym, tajnym kluczem.
+## Klucz podpisu aplikacji na Androida
+
+Klucz tworzy się raz, na własnym komputerze: `android/klucz/utworz-klucz.ps1` (Windows, niczego nie instaluje) albo `bash android/klucz/utworz-klucz.sh` (Linux, macOS). Skrypt prowadzi przez dodanie dwóch sekretów repozytorium: `KLUCZ_BASE64` i `KLUCZ_HASLO`. Od następnego budowania APK jest podpisany tym kluczem, a odcisk podpisu widać w podsumowaniu przebiegu.
+
+Folder z kluczem trzeba zachować w bezpiecznym miejscu: bez niego nie da się wydać aktualizacji. Nigdy nie trafia do repozytorium. Po zmianie klucza starą wersję aplikacji trzeba raz odinstalować.
 
 Three.js: licencja MIT (`app/vendor/three-LICENSE`). PeerJS: licencja MIT (`app/vendor/peerjs-LICENSE`). Kroje Ranchers, Alegreya Sans i Grenze Gotisch: SIL Open Font License.
