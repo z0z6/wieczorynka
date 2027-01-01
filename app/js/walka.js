@@ -3,6 +3,8 @@ import * as SK from 'three/addons/utils/SkeletonUtils.js';
 import { G, POSTACIE, WMROKU, RING, LEVELS, ZASADY, rozpiszCombo } from './dane.js';
 import { THREE, V3, scene, GLB, ubierz, Trail, burst, ringFx, WATA, ISKRA, KURZ, zTex, rnd, clamp, damp, wrap, uMrok, swiat } from './grafika.js';
 import * as snd from './audio.js';
+/** Jak `rnd`, ale dla rzeczy wpływających na wynik walki. */
+const los = (a, b) => a + G.kosc() * (b - a);
 /** Z jakiej odległości warto użyć umiejętności danego typu (komputer i łatwe sterowanie). */
 const ZASIEG = { proj: 6, lob: 3.4, fala: 3.8, lasso: 4.8, bomba: 3.2, ciemno: 5, znik: 5, podmuch: 3, przybij: 3.4, nova: 2.3, dash: 4, skok: 4.6, wir: 2, chwyt: 1.7, zianie: 3, stopka: 7, kamien: 4.2, sobowtor: 6, ziemia: 6, pancerz: 9 };
 const pasuje = (S, me, dist) => dist < ZASIEG[S.fx] && (S.fx !== 'pancerz' || (me.hp < me.max * .6 && dist > 2.4)) && (['proj', 'znik', 'dash', 'skok', 'lasso', 'ciemno', 'stopka', 'ziemia'].includes(S.fx) ? dist > 1.5 : true);
@@ -131,7 +133,7 @@ export class Fighter {
     if (S.fx === 'dash') { if (f > 6 && f < 17) { const v = S.dist / (11 / 30); idz(przod.x * v, przod.z * v); this.ghost = Math.max(this.ghost, .05); if (Math.random() < .5) burst(this.pos.clone().setY(this.c.h * .5), 2, this.c.iskry, .6, .05, 0, uMrok.value ? 2 : 1); } if (S.dwa && !this.dwa && f > 21) { this.dwa = 1; this.t = 4 / 30; this.did = false; this.whoosh = false; this.yaw = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z); this.play(S.clip, .04, 1, false); this.mixer.update(4 / 30); } }
     else if (S.fx === 'skok') { if (f > 6 && f < 20) { const v = clamp(this.skD - .8, 0, 4.6) / (14 / 30); idz(przod.x * v, przod.z * v); if (f > 8) this.ghost = Math.max(this.ghost, .04); } }
     else if (S.fx === 'znik') { if (f > 4 && f < 13) { if (this.root.visible) { this.root.visible = false; burst(this.pos.clone().setY(.9), 26, uMrok.value ? KURZ : this.c.iskry, 2.6, .10, -.4); snd.sfx('znik'); } this.ghost = .05; } if (f >= 13 && !this.fxDone) { this.fxDone = true; const p = o.pos; this.pos.set(p.x + Math.sin(o.yaw + Math.PI) * 1.15, 0, p.z + Math.cos(o.yaw + Math.PI) * 1.15); const r = Math.hypot(this.pos.x, this.pos.z); if (r > RING - .2) this.pos.multiplyScalar((RING - .2) / r); this.prev.copy(this.pos); this.yaw = this.pyaw = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); this.root.visible = true; burst(this.pos.clone().setY(2), 14, this.c.iskry, 2, .06, 1); } }
-    else if (S.fx === 'proj') raz(S.at, () => { for (let i = 0; i < S.ile; i++) { const a = this.yaw + (i - (S.ile - 1) / 2) * S.rozrzut * Math.PI / 180; E.pocisk(S.model, this, rr().setY(S.goni ? 1.1 + (i % 3) * .3 : this.c.h * .62), new V3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(S.v * rnd(.92, 1.08)), S); } snd.sfx(S.model === 'wrona' ? 'wrony' : 'rzut'); });
+    else if (S.fx === 'proj') raz(S.at, () => { for (let i = 0; i < S.ile; i++) { const a = this.yaw + (i - (S.ile - 1) / 2) * S.rozrzut * Math.PI / 180; E.pocisk(S.model, this, rr().setY(S.goni ? 1.1 + (i % 3) * .3 : this.c.h * .62), new V3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(S.v * los(.92, 1.08)), S); } snd.sfx(S.model === 'wrona' ? 'wrony' : 'rzut'); });
     else if (S.fx === 'lob' || S.fx === 'bomba') raz(S.at, () => { E.lob(S.model || (S.fx === 'bomba' ? 'budzik' : 'zar'), this, rr(), przod, S.dist > dist ? Math.max(1.2, dist) : S.dist, S); snd.sfx('rzut'); });
     else if (S.fx === 'fala') { const k = Math.floor((f - S.at) / 3); if (f >= S.at && k < S.ile && k !== this.falaK) { this.falaK = k; const p = this.pos.clone().addScaledVector(przod, 1.15 + k * S.krok); E.strefa(p, S.strefa, this, S.dmg); snd.sfx('chlup'); } if (f < S.at) this.falaK = -1; }
     else if (S.fx === 'nova') raz(S.at, () => { const p = this.pos.clone().setY(.08); ringFx(p, true, S.r, 0xffe08a, .45); ringFx(p, true, S.r * .7, 0xffffff, .35); burst(p, 26, this.c.iskry, 6, .05, 3, 2); snd.sfx('dzwon'); G.shake(.2); for (const x of this.stozek(S.r, 9)) this.zadaj(x.o, S.dmg, { stun: S.stun, dir: x.dir, nieblok: 0 }); });
@@ -166,7 +168,7 @@ export class Fighter {
     if (o.invul || !wzas || o.pos.y > (m.kind === 'v' || m.kind === 'g' ? 2.4 : 1.7)) return false;
     const dir = t1.set(o.pos.x - this.pos.x, 0, o.pos.z - this.pos.z).normalize().clone(), at = new V3(o.pos.x - dir.x * o.c.r, o.pos.y + Math.min(o.c.h, c.h) * (m.low ? .2 : m.kind === 'k' ? .42 : .6), o.pos.z - dir.z * o.c.r), facing = Math.abs(wrap(Math.atan2(-dir.x, -dir.z) - o.yaw)) < 1.4, rzut = m.kind === 't';
     if (rzut && (o.st === 'launch' || o.pos.y > .1)) return false;
-    if (rzut && o.hp > 0 && o.st !== 'stun' && ((o.buf?.b === 'a' && o.st !== 'atk') || (G.ai?.[o.idx] && Math.random() < G.ai[o.idx].poziom.dodge * .7))) { o.buf = null; for (const [q, k] of [[o, 1], [this, -1]]) { q.set('hit', .30); q.play('hit', .03, 1.2, false); q.vel.copy(dir).multiplyScalar(5 * k); } snd.sfx('parry'); ringFx(at, false, 1.3, 0xaef5ee); G.pop(o.idx, 'Wyrwany z chwytu!'); return true; }
+    if (rzut && o.hp > 0 && o.st !== 'stun' && ((o.buf?.b === 'a' && o.st !== 'atk') || (G.ai?.[o.idx] && G.kosc() < G.ai[o.idx].poziom.dodge * .7))) { o.buf = null; for (const [q, k] of [[o, 1], [this, -1]]) { q.set('hit', .30); q.play('hit', .03, 1.2, false); q.vel.copy(dir).multiplyScalar(5 * k); } snd.sfx('parry'); ringFx(at, false, 1.3, 0xaef5ee); G.pop(o.idx, 'Wyrwany z chwytu!'); return true; }
     if (!rzut && (o.st === 'guard' || (o.st === 'block' && o.inp.g)) && facing) {
       if (o.st === 'guard' && o.t < (o.latwe ? .23 : .17) * G.T.czas && m.kind !== 'k' && m.kind !== 's') { o.set('parry', .42); o.play('parry', .03, 1.2, false); this.set('stun', .78); this.play('hit2', .04, .8, false); this.vel.addScaledVector(dir, -3.2); o.meter = Math.min(100, o.meter + 20); o.guard = Math.min(60, o.guard + 15); ringFx(at, false, 1.6, 0xaef5ee); burst(at, 26, [0xffffff, 0xaef5ee, 0xffe08a], 6, .04, 3, 2); snd.sfx('parry'); G.stop(.16); G.pop(o.idx, 'Odbicie!'); G.drgaj(o.idx, 120, .3, .8); G.drgaj(this.idx, 160, .7, .3); return true; }
       G.drgaj(o.idx, 60, .15, .45); o.guard -= (m.kind === 'k' ? 20 : m.low ? m.dmg * 2.4 : m.dmg * 1.25) / G.T.oslona / (o.c.garda || 1); o.vel.addScaledVector(dir, 2.4 + m.dmg * .08); this.meter = Math.min(100, this.meter + 3); o.meter = Math.min(100, o.meter + 3);
@@ -242,7 +244,7 @@ const OGIEN = [[0xfff0a0, .75], [0xffb02a, .5], [0xff5a14, .34], [0xa8260a, .2]]
 const PARA = [.5, .38, .24, .12].map(o => new THREE.MeshBasicMaterial({ color: 0xf2fafa, transparent: true, opacity: o, depthWrite: false, fog: false }));
 export const E = {
   lista: [], dodaj(e) { scene.add(e.m); this.lista.push(e); return e; }, czysc() { this.lista.forEach(e => this.usun(e)); this.lista = []; }, usun(e) { scene.remove(e.m); e.zwolnij?.(); },
-  pocisk(n, w, p, v, S) { const m = model[n](); m.position.copy(p); m.lookAt(p.clone().add(v)); m.traverse(o => o.castShadow = true); this.dodaj({ typ: 'poc', m, w, v, S, t: 0, ph: rnd(0, 6) }); },
+  pocisk(n, w, p, v, S) { const m = model[n](); m.position.copy(p); m.lookAt(p.clone().add(v)); m.traverse(o => o.castShadow = true); this.dodaj({ typ: 'poc', m, w, v, S, t: 0, ph: los(0, 6) }); },
   lob(n, w, p, k, d, S) { const T = .55, m = model[n](); m.position.copy(p); m.traverse(o => o.castShadow = true); this.dodaj({ typ: 'lob', n, m, w, S, t: 0, v: new V3(k.x * (d - .6) / T, (9.8 * T * T / 2 - p.y + .12) / T, k.z * (d - .6) / T) }); },
   strefa(p, S, w, dmg) { const r = Math.hypot(p.x, p.z); if (r > RING - .1) return; const m = new THREE.Mesh(geo.kolo, new THREE.MeshBasicMaterial({ map: plama, color: S.kol, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: uMrok.value && !S.ciemna ? THREE.AdditiveBlending : THREE.NormalBlending })); m.position.copy(p).setY(.025); m.rotation.y = rnd(0, 6); burst(p.clone().setY(.1), 14, S.ciemna ? [S.kol] : [S.kol, 0xfff0c0], 3, .06, 5, S.ciemna ? 0 : 2); this.dodaj({ typ: 'str', m, w, S, t: 0, dmg, zwolnij: () => m.material.dispose() }); },
   gwozdzie(o, T) { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const n = new THREE.Mesh(geo.cwiek, mat.stal); n.rotation.x = Math.PI; n.rotation.x = -Math.PI / 2 + Math.PI; const a = i * 1.047; n.position.set(Math.cos(a) * .32, .12, Math.sin(a) * .32); n.rotation.set(Math.PI / 2, 0, 0); g.add(n); } g.position.copy(o.pos); this.dodaj({ typ: 'gw', m: g, o, t: 0, T }); },
@@ -269,10 +271,10 @@ export const E = {
 
 // ---------- przeciwnik ----------
 export class AI {
-  constructor(lv) { this.lv = lv; this.id = Math.random(); this.t = 0; this.seen = null; this.plan = []; }
-  get poziom() { return LEVELS[this.lv || G.CFG.level]; }
+  constructor(lv) { this.lv = lv; this.t = 0; this.seen = null; this.plan = []; }
+  get poziom() { return LEVELS[this.lv || G.ust('level')]; }
   tick(me, o, dt) {
-    const L = this.poziom, I = me.inp, dist = Math.hypot(o.pos.x - me.pos.x, o.pos.z - me.pos.z), R = Math.random; const M = uMrok.value, czeka = G.zajety?.(me, o), agg = (M ? Math.min(.95, L.agg * 1.35) : L.agg) * (czeka ? .18 : 1); this.t -= M ? dt / G.T.czas * 1.25 : dt; this.g = Math.max(0, (this.g || 0) - dt); I.g = this.g > 0; const slepy = me.stat.blind > 0;
+    const L = this.poziom, I = me.inp, dist = Math.hypot(o.pos.x - me.pos.x, o.pos.z - me.pos.z), R = G.kosc; const M = uMrok.value, czeka = G.zajety?.(me, o), agg = (M ? Math.min(.95, L.agg * 1.35) : L.agg) * (czeka ? .18 : 1); this.t -= M ? dt / G.T.czas * 1.25 : dt; this.g = Math.max(0, (this.g || 0) - dt); I.g = this.g > 0; const slepy = me.stat.blind > 0;
     if (G.trening !== true && ['hit', 'launch'].includes(me.st) && me.seria >= 4 && me.meter >= ZASADY.wyrwanie && R() < L.dodge * dt * 1.6) { I.f = -1; I.s = 0; me.press('d'); } else if (me.st === 'launch' && me.hp > 0 && !me.dno && me.vy < -2 && !me.buf && R() < L.dodge * dt * 2.5) { I.s = R() < .5 ? 1 : -1; I.f = 0; me.press('d'); }
     if (czeka && me.free && dist < 2.3 && !me.stat.root && this.t <= 0) { this.f = -1; this.s = me.idx % 2 ? 1 : -1; this.t = .35; }
     // obrona: reakcja na zamach albo pocisk
@@ -282,7 +284,7 @@ export class AI {
     // wykonanie zaplanowanego kombosu, cios po ciosie
     if (this.plan.length && me.st === 'atk' && !me.buf && me.mv.next && me.klatka() > me.mv.act[0]) { const n = this.plan[0], b = Object.keys(me.mv.next).find(k => me.mv.next[k] === n); if (b && (me.did || R() < .3)) { me.buf = { b, t: .3, f: 0, s: 0, g: false }; this.plan.shift(); } else if (!b) this.plan = []; } if (me.free) { if (this.planT && (this.planT -= dt) < 0) this.plan = []; }
     if (this.t <= 0) {
-      this.t = L.think * rnd(.7, 1.5); this.f = 0; this.s = 0; const zas = me.c.moves.a1.reach + .3, otw = o.st === 'stun' || o.stat.root > 0 || (o.st === 'atk' && o.klatka() > (o.mv?.act[1] ?? 99)), S1 = me.c.s1, S2 = me.c.s2, moze = me.meter >= KOSZT && me.free && !slepy;
+      this.t = L.think * los(.7, 1.5); this.f = 0; this.s = 0; const zas = me.c.moves.a1.reach + .3, otw = o.st === 'stun' || o.stat.root > 0 || (o.st === 'atk' && o.klatka() > (o.mv?.act[1] ?? 99)), S1 = me.c.s1, S2 = me.c.s2, moze = me.meter >= KOSZT && me.free && !slepy;
       const chce = S => pasuje(S, me, dist);
       if (slepy) { if (R() < .5) this.g = .4; else this.f = R() < .5 ? -1 : 0; }
       else if (o.invul && o.st !== 'dodge') { this.f = dist < 1.9 ? -1 : 0; this.s = R() < .5 ? 1 : 0; }

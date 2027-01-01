@@ -1,6 +1,8 @@
 // Dane gry: postacie, ciosy, kombosy, specjale, areny. Liczby do strojenia są tutaj.
 export const G = {};                    // stan współdzielony między modułami (wypełnia main.js)
 export const RING = 5.2;
+// Losowość, od której zależy wynik walki (nie efekty). Gra przez internet podmienia ją na wspólną dla obu graczy.
+G.kosc = Math.random;
 // Tempo Złejnocki (styl „mrok”): `czas` przyspiesza całą walkę, `zycie` i `oslona` rosną razem z nim, żeby rundy nie były krótsze.
 // `pasek` hamuje ładowanie specjali, bo przy większym zapasie życia pada więcej ciosów.
 export const TEMPA = { szybkie: { n: 'Szybkie', czas: 1.3, zycie: 1.6, oslona: 1.5, pasek: .52 }, ostre: { n: 'Bardzo szybkie', czas: 1.55, zycie: 1.95, oslona: 1.85, pasek: .42 }, szalone: { n: 'Szalone', czas: 1.8, zycie: 2.3, oslona: 2.2, pasek: .36 } };
