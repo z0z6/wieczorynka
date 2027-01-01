@@ -1,17 +1,31 @@
 // Dźwięk i muzyka: wszystko syntezowane w Web Audio, bez plików.
-let muzOn = true, dist = null; let ctx, master, music, noiseBuf, timer, mode = 'menu', step = 0, nextT = 0, on = true;
+import { UTWORY, nuta } from './utwory.js';
+let muzOn = true, dist = null, miekko = null; let ctx, master, music, noiseBuf, timer, mode = 'menu', step = 0, nextT = 0, on = true;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
+function graf() {
+  const comp = ctx.createDynamicsCompressor(); master = ctx.createGain(); master.gain.value = on ? .8 : 0; master.connect(comp).connect(ctx.destination);
+  music = ctx.createGain(); music.gain.value = muzOn ? .42 : 0; music.connect(master); dist = ctx.createWaveShaper(); { const k = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; k[i] = Math.tanh(x * 5); } dist.curve = k; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; const g = ctx.createGain(); g.gain.value = .34; dist.connect(lp).connect(g).connect(music); } miekko = ctx.createBiquadFilter(); miekko.type = 'lowpass'; miekko.frequency.value = 2300; miekko.Q.value = .4; miekko.connect(music);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+/** Nagranie melodii do bufora, szybciej niż w czasie rzeczywistym (test głośności i podgląd utworów). */
+export async function nagraj(u, M, sek) { const st = [ctx, master, music, dist, miekko, noiseBuf]; const o = ctx = new OfflineAudioContext(1, 32000 * sek, 32000); graf(); const b = 60 / u.bpm / u.kr; for (let i = 0; i * b < sek - .05; i++) zagraj(u, .02 + i * b, i, b, M); [ctx, master, music, dist, miekko, noiseBuf] = st; return (await o.startRendering()).getChannelData(0); }
 export function init() {
   if (ctx) { ctx.resume(); return; }
   try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  const comp = ctx.createDynamicsCompressor(); master = ctx.createGain(); master.gain.value = on ? .8 : 0; master.connect(comp).connect(ctx.destination);
-  music = ctx.createGain(); music.gain.value = muzOn ? .42 : 0; music.connect(master); dist = ctx.createWaveShaper(); { const k = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; k[i] = Math.tanh(x * 5); } dist.curve = k; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; const g = ctx.createGain(); g.gain.value = .34; dist.connect(lp).connect(g).connect(music); }
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  graf();
   window.Pad?.unlockAudio(ctx); nextT = ctx.currentTime + .1; timer = setInterval(schedule, 60);
 }
 export const setMusic = v => { muzOn = v; if (music) music.gain.setTargetAtTime(v ? .42 : 0, ctx.currentTime, .05); };
 export const setOn = v => { on = v; if (master) master.gain.setTargetAtTime(v ? .8 : 0, ctx.currentTime, .03); };
-export const setMode = m => { if (m !== mode) { mode = m; step = 0; if (ctx) nextT = Math.max(nextT, ctx.currentTime + .05); } };
+export const setMode = m => { if (m !== mode || m.startsWith('fight')) { mode = m; step = 0; utwor = m.startsWith('fight') ? losuj(m) : null; if (ctx) nextT = Math.max(nextT, ctx.currentTime + .05); } };
+// Kolejka melodii: tasowana osobno dla każdego trybu, bez powtórki, póki nie zagrają wszystkie. Pozycja null to dotychczasowy, pierwszy utwór.
+let utwor = null, napiecie = false; const kolejka = { lalki: [], mrok: [] }, STARE = { lalki: 'Walc lampki nocnej', mrok: 'Zegar bije trzynastą' };
+function losuj(m = mode) { const k = m.endsWith('M') ? 'mrok' : 'lalki', q = kolejka[k]; if (!q.length) { q.push(...[null, ...UTWORY[k]].sort(() => Math.random() - .5)); if (q[0] === utwor && q.length > 1) q.push(q.shift()); } return q.shift(); }
+export const tytul = () => utwor?.n || STARE[mode.endsWith('M') ? 'mrok' : 'lalki'];
+/** Następna melodia od razu; w menu gra ją na próbę. */
+export const nastepna = () => { utwor = losuj(); if (!utwor && !mode.startsWith('fight')) utwor = losuj(); step = 0; if (ctx) nextT = ctx.currentTime + .05; return tytul(); };
+/** Końcówka rundy: szybciej i z dodatkowym głosem. */
+export const setNapiecie = v => { napiecie = v; };
 function tone(t, f, dur, vol, type = 'sine', out = master, f2, att = .004) {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .02);
@@ -56,8 +70,31 @@ function mrok(t, st, b, walka) {
   if (q === 0 || q === 6 || q === 10) { tone(t, 105, .32, 1.0, 'sine', music, 36); noise(t, .05, .25, 'lowpass', 600, null, 1, music); } if (q === 4 || q === 12) { noise(t, .17, .42, 'bandpass', 1700, 700, .8, music); tone(t, 180, .10, .3, 'triangle', music, 90); } if (q % 2 === 0) noise(t, .035, .10, 'highpass', 7000, null, 1, music); if (q === 14 && bar % 2) [820, 1230].forEach(f => tone(t, f, .22, .09, 'square', music));
   if (q === 0) [n + 24, n + 31, n + 36].forEach((m, i) => { tone(t, hz(m) * 1.004, b * 15, .05, 'sawtooth', music, null, .12); tone(t, hz(m) * .996, b * 15, .05, 'sawtooth', music, null, .12); }); const m = MM[st % 32]; if (m && (petla || bar > 3)) { tone(t, hz(m), b * 2.4, .11, 'sawtooth', music, null, .02); bell(t, m + 12, .07, music); } if (bar === 7 && q > 7) tone(t, 150 - q * 5, .14, .55, 'sine', music, 60);
 }
+const INS = {
+  dzwonek: (t, m, d, v) => bell(t, m + 12, v * .8, music), dzwon: (t, m, d, v) => { bell(t, m, v, music); tone(t, hz(m - 12) * 1.19, 1.6, v * .3, 'sine', music); },
+  akord: (t, m, d, v) => { for (const c of [.9965, 1.0035]) tone(t, hz(m) * c, d * 1.05, v * .30, 'square', miekko, null, .018); tone(t, hz(m - 12), d, v * .22, 'triangle', music, null, .02); },
+  skubane: (t, m, d, v) => { tone(t, hz(m), .42, v * .85, 'triangle', music, null, .003); tone(t, hz(m + 12), .14, v * .25, 'sine', music, null, .002); },
+  flet: (t, m, d, v) => { tone(t, hz(m + 12), d * 1.02, v * .55, 'sine', music, null, .03); tone(t, hz(m + 24), d * .8, v * .10, 'sine', music, null, .03); noise(t, .05, v * .12, 'bandpass', 3800, null, 2, music); },
+  skrzypce: (t, m, d, v) => { for (const c of [.997, 1.003]) tone(t, hz(m) * c, d * 1.15, v * .36, 'sawtooth', miekko, null, .045); },
+  organy: (t, m, d, v) => { for (const [k, w] of [[0, .32], [12, .2], [19, .09]]) tone(t, hz(m + k), d * 1.1, v * w, 'square', miekko, null, .015); },
+  chor: (t, m, d, v) => { for (const c of [.994, 1.006]) tone(t, hz(m) * c, d * 1.3, v * .26, 'sawtooth', miekko, null, .09); },
+  przester: (t, m, d, v) => { tone(t, hz(m), d * 1.1, v * .9, 'sawtooth', dist, null, .008); tone(t, hz(m), d, v * .22, 'sawtooth', music, null, .01); },
+};
+/** Jeden krok melodii z utwory.js. Forma: temat, temat z drugim głosem, temat oktawę wyżej, powrót. */
+function zagraj(u, t, st, b, M) {
+  const T = u.takt, nb = u.m.length, bar = Math.floor(st / T) % nb, q = st % T, raz = Math.floor(st / (T * nb)) % 4, ak = u.ak[bar], on = (w, z = 'x') => w[q] === z, g = [ak, ak + 2, ak + 4].map(x => nuta(u, x)), dol = g[0] - 24 + (g[0] > 66 ? -12 : 0) + (g[0] < 57 ? 12 : 0);
+  const x = u.m[bar][q]; if (x !== '-' && x !== '0') { let d = 1; while (q + d < T && u.m[bar][q + d] === '-') d++; const m = nuta(u, +x) + (u.polt || 0); INS[u.gra](t, m, d * b, M ? .30 : .27); if (raz % 2) INS[u.wt](t, nuta(u, +x + 2), d * b, M ? .13 : .12); if (raz === 2 || napiecie) bell(t, m + 12, .07, music); }
+  const B = u.bas[q]; if (B !== '.') { const n = { 1: 0, 3: g[1] - g[0], 5: 7, 8: 12 }[B]; if (M && u.meta) tone(t, hz(dol + n), b * 1.7, .5, 'sawtooth', dist); else { tone(t, hz(dol + n), b * (M ? 2.4 : 2.1), .46, 'triangle', music); if (M) tone(t, hz(dol + n), b * 1.6, .16, 'sawtooth', dist); } }
+  if (on(u.st)) for (const n of g) tone(t, hz(n + (n > 69 ? -12 : 0)), b * 1.3, M ? .06 : .055, 'sawtooth', miekko, null, .008);
+  if (M && q === 0) for (const n of [g[0] - 12, g[2] - 12]) tone(t, hz(n), b * T * .96, .045, 'sawtooth', miekko, null, .15);
+  if (on(u.w) || (q === 0 && u.w[0] === '1')) { tone(t, M ? 108 : 98, M ? .30 : .24, M ? .95 : .7, 'sine', music, M ? 36 : 48); if (M) noise(t, .04, .2, 'lowpass', 700, null, 1, music); }
+  if (on(u.ob)) { noise(t, M ? .17 : .07, M ? .36 : .15, 'bandpass', M ? 1700 : 2600, M ? 700 : 1800, .9, music); if (M) tone(t, 180, .1, .26, 'triangle', music, 90); }
+  if (on(u.sz) && (raz > 0 || M)) noise(t, .03, M ? .085 : .06, 'highpass', 7000, null, 1, music); if (u.meta && q === T - 2 && bar % 2) for (const f of [820, 1230]) tone(t, f, .22, .07, 'square', music);
+  if (bar % 8 === 7 && q >= T / 2 && q % 2 === 0) tone(t, 170 - q * 5, .14, M ? .45 : .28, 'sine', music, 70);
+}
 function schedule() {
   if (!ctx || ctx.state !== 'running') return; if (nextT < ctx.currentTime - .5) nextT = ctx.currentTime + .05;
+  if (utwor && mode !== 'off') { const u = utwor, M = mode.endsWith('M'), b = 60 / u.bpm / u.kr / (napiecie ? 1.07 : 1); while (nextT < ctx.currentTime + .25) { zagraj(u, nextT, step, b, M); nextT += b; if (++step >= u.takt * u.m.length * 4) { step = 0; if (mode.startsWith('fight')) { utwor = losuj(); return; } } } return; }
   if (mode.endsWith('M')) { const w = mode === 'fightM', b = 60 / (w ? 168 : 84) / 4; while (nextT < ctx.currentTime + .25) { mrok(nextT, step, b, w); nextT += b; step++; } return; }
   const fight = mode === 'fight', beat = fight ? 60 / 168 : 60 / 96;
   while (nextT < ctx.currentTime + .25) {

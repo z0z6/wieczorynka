@@ -1,0 +1,7 @@
+<resources>
+    <!-- Telefony z wcięciem: gra zajmuje cały ekran, a przyciski odsuwają się od wcięcia w CSS (safe-area-inset). -->
+    <style name="Gra" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tlo</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

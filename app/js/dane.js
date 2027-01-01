@@ -5,7 +5,7 @@ export const RING = 5.2;
 // `pasek` hamuje ładowanie specjali, bo przy większym zapasie życia pada więcej ciosów.
 export const TEMPA = { szybkie: { n: 'Szybkie', czas: 1.3, zycie: 1.6, oslona: 1.5, pasek: .52 }, ostre: { n: 'Bardzo szybkie', czas: 1.55, zycie: 1.95, oslona: 1.85, pasek: .42 }, szalone: { n: 'Szalone', czas: 1.8, zycie: 2.3, oslona: 2.2, pasek: .36 } };
 export const TEMPO_LALKI = { czas: 1, zycie: 1, oslona: 1, pasek: 1 };
-export const DOMYSLNE = { tempo: 'ostre', styl: 'lalki', sound: true, voice: true, music: true, level: 'normalny', rumble: true, dead: 25, bloom: true, maps: null, arena: 'losowa', latwe: [true, true] };
+export const DOMYSLNE = { tempo: 'ostre', styl: 'lalki', sound: true, voice: true, music: true, level: 'normalny', rumble: true, dead: 25, bloom: true, maps: null, arena: 'losowa', latwe: [true, true], skala: 1, lewa: false };
 
 // Wspólna baza ciosów: obrażenia, posunięcie do przodu (m), odrzut. Zasięg i klatki pochodzą z animacji (ruchy.json).
 const BAZA = {

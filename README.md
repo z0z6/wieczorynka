@@ -82,22 +82,43 @@ Postacie od Smoka Wawelskiego do Rusałki oraz Południca, Licho, Płanetnik, Za
 
 ## Sterowanie
 
-| Akcja | Gracz 1 | Gracz 2 | Pad (Xbox) |
-| --- | --- | --- | --- |
-| Ruch | WSAD | strzałki | gałka |
-| Cięcie / z góry / kopniak | F / G / H | J / K / L | X / Y / B |
-| Osłona | R | I | A lub RB |
-| Unik | Q | U | LB lub szarpnięcie prawej gałki |
-| Specjal / super | T / Y | O / P | RT / LT |
-| Zmiana celu (duet) | E | N | VIEW lub R3 |
+Ten sam kolor to ten sam cios: na padzie, na ekranie telefonu i na liście ciosów.
 
-W pojedynkę działają oba zestawy, spacja osłania, Shift robi unik. Osłona razem z cięciem to rzut. F11 włącza pełny ekran. Przyciski pada można zmienić w opcjach.
+| Akcja | Pad i telefon | Jeden gracz | We dwoje: gracz 1 | We dwoje: gracz 2 |
+| --- | --- | --- | --- | --- |
+| Ruch | lewa gałka | WSAD lub strzałki | WSAD | strzałki |
+| Cięcie (niebieski) | X | J | F | J |
+| Cios z góry (żółty) | Y | K | G | K |
+| Kopniak (czerwony) | B | L | H | L |
+| Specjal, a przy pełnym pasku super (zielony) | A | O | T | O |
+| Osłona | LB lub LT | spacja | R | I |
+| Unik | RB, RT lub prawa gałka | Shift | Q | U |
+| Zmiana celu (duet) | VIEW lub R3 | | E | N |
 
-Na padzie działa domyślnie **łatwe sterowanie** (Opcje, Pady, osobno dla każdego gracza): samo cięcie prowadzi przez całe nazwane kombosy, specjal dobiera się do odległości, a odbicie ma szersze okno.
+Przy pełnym pasku sam zielony odpala super, a z kierunkiem dalej zwykły specjal. Osłona z cięciem to chwyt. F11 włącza pełny ekran. Przyciski pada można zmienić w opcjach, jest tam też układ sprzed wersji 0.7.
+
+**Telefon:** gałka pojawia się tam, gdzie dotknie kciuk. Przyciski łapią najbliższy palec i można po nich przesuwać kciuk bez odrywania, na przykład z „Osłony” na X. W opcjach jest ich wielkość i strona ekranu.
+
+**Łatwe sterowanie** działa domyślnie na każdym urządzeniu: samo cięcie prowadzi przez całe nazwane kombosy, specjal dobiera się do odległości, a odbicie ma szersze okno. Można je wyłączyć w opcjach.
+
+## Muzyka
+
+Dwanaście własnych melodii, po sześć na tryb, syntezowanych na bieżąco. Zapis nut jest w `app/js/utwory.js` (stopnie skali, akordy i wzory perkusji). W walce grają na zmianę, a w końcówce rundy przyspieszają.
+
+## Kadry z pojedynków
+
+Prawdziwe, symulowane walki komputer kontra komputer, wyrenderowane w Cycles (`python3 test/kadry.py`, potem `python3 blender/pojedynki.py`).
+
+| | |
+| --- | --- |
+| ![Naparstek i Chochla](docs/pojedynki/igla.jpg) | ![Skarbnik i Strzyga](docs/pojedynki/kuznia.jpg) |
+| ![Szpulka i Smok](docs/pojedynki/szpulka.jpg) | ![Klemens i Licho](docs/pojedynki/polana.jpg) |
+| ![Lajkonik i Barnaba](docs/pojedynki/dachy.jpg) | ![Turoń i Firanka](docs/pojedynki/krypta.jpg) |
+| ![Łupina i Grudzień](docs/pojedynki/zima.jpg) | ![Duet w teatrze](docs/pojedynki/duet.jpg) |
 
 ## Duet kontra dwa komputery
 
-Dwoje ludzi w jednej drużynie, dwa komputery w drugiej, wszyscy naraz na arenie, 90 sekund na rundę. Partnera nie da się zranić. Gracz trzyma się jednego rywala; cel zmienia przycisk albo przytrzymanie gałki w stronę drugiego. Kto odpadnie, tego partner może raz na rundę obudzić, trzymając przy nim osłonę. Na łatwym i normalnym jednego gracza atakuje naraz tylko jeden komputer. W ekranie wyboru kursor jest wspólny, a wybór trafia do tego, kto nacisnął.
+Dwoje ludzi w jednej drużynie, dwa komputery w drugiej, wszyscy naraz na arenie, 90 sekund na rundę. Partnera nie da się zranić. Gracz trzyma się jednego rywala; cel zmienia przycisk albo przytrzymanie gałki w stronę drugiego. Kto odpadnie, tego partner może raz na rundę obudzić, trzymając przy nim osłonę. Na łatwym i normalnym jednego gracza atakuje naraz tylko jeden komputer. Na ekranie wyboru każdy pad ma własny kursor i sam zatwierdza postać.
 
 ## Obrona
 
@@ -127,7 +148,7 @@ W opcjach są trzy poziomy: Szybkie, Bardzo szybkie (domyślne) i Szalone. Zdrow
 ## Budowa projektu
 
 - `app/`: cała gra (HTML i moduły JS, bez kroku budowania). `js/dane.js` trzyma statystyki, kombosy i specjale, więc tam stroi się balans.
-- `blender/`: skrypty, z których powstają modele, animacje, areny, tekstury i plakaty (`pip install bpy scikit-image pillow`, potem `python3 tekstury.py`, `python3 eksport.py`, `python3 obrazy.py portrety`). Eksport zapisuje też pliki `.blend` w `blender/zrodla/`.
+- `blender/`: skrypty, z których powstają modele, animacje, areny, tekstury i plakaty (`pip install bpy scikit-image pillow`, potem `python3 tekstury.py`, `python3 eksport.py`, `python3 obrazy.py portrety`, `python3 widoki.py`, `python3 tla.py`). Eksport zapisuje też pliki `.blend` w `blender/zrodla/`.
   `groza()` w `chars5.py` robi charakteryzację na Złanockę dla każdej postaci: płonące oczy, rogi, pęknięcia, łańcuchy, strzępy. `kolizje.py` pilnuje, żeby broń i ręce nie wchodziły w ciało: dla każdej klatki szuka najmniejszej poprawki dłoni, kierunku broni i łokcia. Działa sam podczas eksportu i wypisuje głębokość przenikania przed i po.
 - `electron/`, `android/`: powłoki. `npm install && npm start` uruchamia grę na komputerze.
 - `test/`: `npm test` sprawdza dane. `python3 test/przebieg.py` przechodzi całą grę w Chrome, `python3 test/balans.py` rozgrywa turniej komputerów, a `python3 test/podloga.py` sprawdza, czy broń żadnej postaci nie wchodzi pod podłogę (Playwright).

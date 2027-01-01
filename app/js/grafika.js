@@ -58,7 +58,7 @@ export function ubierz(root, scena, alt) {
     if (n === 'metal') return S({ roughness: .27, metalness: 1, envMapIntensity: 3 }); if (n === 'gloss') return S({ roughness: scena ? .18 : .12, envMapIntensity: scena ? 1.1 : 2 });
     const d = MAT[n] || MAT.felt, me = d[3] > 0; return zTekstura(S({ roughness: d[2], metalness: d[3], envMapIntensity: me ? 2.8 : 1 }), d[0], d[1] * (scena && !['stone', 'planks'].includes(n) ? .3 : 1), d[4], { metal: me, alt, scena, kam, blysk }); };
   root.traverse(o => {
-    if (!o.isMesh) return; const n = o.material.name; o.frustumCulled = !o.isSkinnedMesh; if (/zbroja/.test(o.name) || /zbroja/.test(o.parent?.name || '')) o.userData.zbroja = true;
+    if (!o.isMesh) return; const n = o.material.name; o.userData.mat = n; o.frustumCulled = !o.isSkinnedMesh; if (/zbroja/.test(o.name) || /zbroja/.test(o.parent?.name || '')) o.userData.zbroja = true;
     if (o.material.map && /^(plansza|tkanina|sciana)/.test(n)) { const t = o.material.map; t.anisotropy = 8; const k = n.split('_')[1]; o.material = new THREE.MeshStandardMaterial({ map: t, roughness: { gloss: .22, hammered: .42 }[k] ?? .92, metalness: k === 'hammered' ? .55 : 0, envMapIntensity: 1.2 }); if (MAT[k] && k !== 'gloss') zTekstura(o.material, MAT[k][0], MAT[k][1] * (k === 'stone' ? .7 : .22), .4, { scena: 1 }); }
     else o.material = cache[n] ||= zrob(n);
     if (!scena) { o.castShadow = n !== 'glow'; o.receiveShadow = true; } else if (n !== 'glow' && n !== 'sky') o.receiveShadow = true;
